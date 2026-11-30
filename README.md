@@ -106,9 +106,21 @@ the macOS app on a Mac. Tests: `python -m unittest discover -s tests`.
 
 ## Privacy
 
+This program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or
+operating it.
+
 leafpress makes no network connections. PDFs are read from and written to your
 disk only where shown in the app. Passwords you type stay in memory and are
 gone when you close the window.
+
+## Uninstall
+
+leafpress is not installed into the system and changes no system settings.
+
+- **Windows:** delete `leafpress-windows.exe`.
+- **macOS:** drag `leafpress.app` from Applications to the Trash.
+- **From source:** `pip uninstall leafpress`.
 
 ## License
 
