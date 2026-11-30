@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="leafpress-token" content="__LEAFPRESS_TOKEN__">
+<title>leafpress</title>
+<style>
+  :root { --bg:#f5f4f0; --side:#ecebe5; --card:#fff; --ink:#1d1f2b; --muted:#6a6d7c; --line:#dddbd3;
+          --accent:#4338ca; --accent-ink:#fff; --good:#15803d; --bad:#c0392b; --warn:#b45309; --chip:#eef0fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#13141b; --side:#0e0f14; --card:#1b1d27; --ink:#e7e8ef; --muted:#9a9db0; --line:#2b2e3b;
+            --accent:#8f8cf7; --accent-ink:#11121a; --good:#4ade80; --bad:#f07167; --warn:#f0b35a; --chip:#242741; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); display: flex;
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Tahoma, "Geeza Pro", "Noto Sans Arabic", sans-serif; }
+  nav { width: 220px; flex: none; background: var(--side); border-right: 1px solid var(--line);
+        padding: 18px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+  nav .brand { font-size: 22px; font-weight: 700; padding: 0 10px 14px; letter-spacing: -.01em; }
+  nav .brand span { color: var(--accent); }
+  nav button { all: unset; cursor: pointer; padding: 9px 12px; border-radius: 9px; display: flex; flex-direction: column; }
+  nav button:hover { background: var(--card); }
+  nav button.on { background: var(--card); box-shadow: inset 3px 0 0 var(--accent); }
+  nav button b { font-weight: 600; font-size: 14px; }
+  nav button small { color: var(--muted); font-size: 12px; }
+  nav .foot { margin-top: auto; padding: 12px 10px 0; color: var(--muted); font-size: 12px; }
+  main { flex: 1; overflow-y: auto; padding: 28px 32px 48px; }
+  section { display: none; max-width: 860px; }
+  section.on { display: block; }
+  h1 { font-size: 24px; margin: 0 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .sub .ar { display: block; margin-top: 2px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+                  border-radius: 9px; padding: 8px 11px; width: 100%; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 140px; }
+  .row > .narrow { flex: 0 0 auto; min-width: 0; }
+  .btn { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 9px; cursor: pointer; border: 1px solid var(--line);
+         background: var(--card); color: var(--ink); width: auto; white-space: nowrap; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.small { padding: 3px 9px; font-size: 13px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .out { margin-top: 14px; }
+  .ok { color: var(--good); } .bad, .err { color: var(--bad); } .warn { color: var(--warn); } .muted { color: var(--muted); }
+  .err { margin-top: 8px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; min-height: 20px; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 9px; border-radius: 999px; background: var(--chip); margin-left: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; width: 34%; }
+  td { word-break: break-word; }
+  .files { margin-top: 12px; }
+  .file { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .file:first-child { border-top: 0; }
+  .file .num { color: var(--muted); width: 22px; text-align: right; flex: none; }
+  .file .what { flex: 1; min-width: 200px; }
+  .file .what b { font-weight: 600; word-break: break-word; }
+  .file .what small { display: block; color: var(--muted); word-break: break-all; }
+  .file .tools { display: flex; gap: 4px; flex: none; }
+  .lock { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
+  .lock .row { margin-top: 6px; }
+  .done { border-left: 3px solid var(--good); padding: 8px 12px; background: var(--bg); border-radius: 0 10px 10px 0; word-break: break-word; }
+  .browser-only { display: none; }
+  body.browser .browser-only { display: block; }
+  body.browser .window-only { display: none; }
+  .note { font-size: 13px; color: var(--muted); }
+  .mono, code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, "Noto Sans Arabic", monospace; }
+  code { font-size: 13px; background: var(--chip); border-radius: 5px; padding: 0 4px; }
+  @media (max-width: 720px) { body { flex-direction: column; } nav { width: auto; flex-direction: row; overflow-x: auto; }
+    nav .brand, nav .foot { display: none; } main { padding: 18px 14px; } }
+</style>
+</head>
+<body>
+<nav id="nav">
+  <div class="brand"><span>leaf</span>press</div>
+  <button data-tab="merge" class="on"><b>Merge</b><small>دمج</small></button>
+  <button data-tab="split"><b>Split / extract</b><small>تقسيم واستخراج</small></button>
+  <button data-tab="rotate"><b>Rotate and delete</b><small>تدوير وحذف صفحات</small></button>
+  <button data-tab="info"><b>Info and clean</b><small>معلومات وتنظيف</small></button>
+  <div class="foot">Works offline. Your PDFs never leave this computer.<br><span id="ver"></span></div>
+</nav>
+
+<main>
+  <p class="browser-only warn" style="margin-top:0">Running in the browser: there is no file dialog here, so type or paste full file paths.
+    New files are saved next to the original unless you type another place.</p>
+
+  <!-- MERGE -->
+  <section id="merge" class="on">
+    <h1>Merge</h1>
+    <p class="sub">Join several PDFs into one new file, in the order you choose.<span dir="rtl" class="ar">ادمج عدة ملفات PDF في ملف واحد بالترتيب اللي بدك ياه.</span></p>
+    <div class="card">
+      <div class="window-only"><button class="btn" id="mg-add">Add PDF files…</button></div>
+      <div class="browser-only">
+        <label for="mg-paths">Full paths of PDF files, one per line</label>
+        <textarea id="mg-paths" dir="auto" rows="3" style="width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 11px"></textarea>
+        <div style="margin-top:8px"><button class="btn" id="mg-add2">Add these files</button></div>
+      </div>
+      <div class="files" id="mg-list"></div>
+      <div id="mg-total" class="hint"></div>
+    </div>
+    <div class="card">
+      <div class="browser-only"><label for="mg-out">Save as (optional; empty = next to the first file)</label><input id="mg-out" dir="auto"></div>
+      <div style="margin-top:10px"><button class="btn primary" id="mg-go" disabled>Merge into one PDF…</button></div>
+      <div id="mg-res" class="out"></div>
+    </div>
+  </section>
+
+  <!-- SPLIT -->
+  <section id="split">
+    <h1>Split / extract</h1>
+    <p class="sub">Save some pages as a new PDF, or every page as its own file.<span dir="rtl" class="ar">استخرج صفحات معيّنة أو قسّم الملف لصفحات منفصلة.</span></p>
+    <div class="card" data-single="split"></div>
+    <div class="card">
+      <label for="sp-ranges">Pages, for example <code>1-3, 5, 8-</code> (8- means 8 to the end)</label>
+      <input id="sp-ranges" dir="auto" class="mono" placeholder="1-3, 5, 8-">
+      <div id="sp-check" class="hint"></div>
+      <div class="browser-only">
+        <label for="sp-out">Save as (optional)</label><input id="sp-out" dir="auto">
+        <label for="sp-folder">Folder for one file per page (optional; empty = a new folder next to the file)</label><input id="sp-folder" dir="auto">
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="narrow"><button class="btn primary" id="sp-one" disabled>Save these pages as one PDF…</button></div>
+        <div class="narrow"><button class="btn" id="sp-each" disabled>One file per page…</button></div>
+      </div>
+      <p class="note">One file per page uses the pages typed above, or every page when the box is empty.</p>
+      <div id="sp-res" class="out"></div>
+    </div>
+  </section>
+
+  <!-- ROTATE / DELETE -->
+  <section id="rotate">
+    <h1>Rotate and delete</h1>
+    <p class="sub">Turn pages the right way up or remove pages, and save the result as a new PDF.<span dir="rtl" class="ar">دوّر الصفحات أو احذف صفحات واحفظ ملف جديد.</span></p>
+    <div class="card" data-single="rotate"></div>
+    <div class="card">
+      <div class="row">
+        <div><label for="rt-pages">Rotate pages</label><input id="rt-pages" dir="auto" placeholder="for example 2, 4-6"></div>
+        <div class="narrow" style="min-width:200px"><label for="rt-angle">By</label>
+          <select id="rt-angle"><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° counter-clockwise</option></select></div>
+      </div>
+      <div id="rt-check" class="hint"></div>
+      <label for="rt-del">Delete pages</label><input id="rt-del" dir="auto" placeholder="for example 1, 10-">
+      <div id="rt-dcheck" class="hint"></div>
+      <div class="browser-only"><label for="rt-out">Save as (optional)</label><input id="rt-out" dir="auto"></div>
+      <div style="margin-top:12px"><button class="btn primary" id="rt-go" disabled>Save as a new PDF…</button></div>
+      <div id="rt-res" class="out"></div>
+    </div>
+  </section>
+
+  <!-- INFO / CLEAN -->
+  <section id="info">
+    <h1>Info and clean</h1>
+    <p class="sub">See what a PDF says about itself, and save a copy without its metadata.<span dir="rtl" class="ar">شوف معلومات الملف المخفية واحفظ نسخة بدونها.</span></p>
+    <div class="card" data-single="info"></div>
+    <div class="card" id="in-out"><span class="muted">Choose a PDF to see its details.</span></div>
+    <div class="card">
+      <h2>Save a copy without metadata</h2>
+      <p class="note" style="margin-top:0">Removes the document information (title, author, software, dates, custom fields) and the XMP metadata.
+        It does not change the pages: text, images, comments, form fields and attachments stay as they are.</p>
+      <div class="browser-only"><label for="in-cout">Save as (optional)</label><input id="in-cout" dir="auto"></div>
+      <div style="margin-top:10px"><button class="btn primary" id="in-clean" disabled>Save a clean copy…</button></div>
+      <div id="in-res" class="out"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TOKEN = document.querySelector('meta[name="leafpress-token"]').content;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const inWindow = () => !!(window.pywebview && window.pywebview.api);
+const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
+const kb = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+class CallError extends Error { constructor(out) { super(out.error); this.out = out; } }
+
+async function call(name, ...args) {
+  let out;
+  if (inWindow()) out = await window.pywebview.api.call(name, args);
+  else {
+    const res = await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json", "X-Leafpress-Token": TOKEN },
+                                      body: JSON.stringify({ name, args }) });
+    if (!res.ok) throw new Error(`the app answered ${res.status}`);
+    out = await res.json();
+  }
+  if (out.error) throw new CallError(out);
+  return out.result;
+}
+
+// -- files, dialogs and passwords -----------------------------------------
+const passwords = {};   // path -> password, in memory only for this window
+let nextId = 1;
+const entries = {};     // id -> {id, path, screen, info, lock, wrong, error}
+
+async function pickPdfs(multiple) {
+  const r = await window.pywebview.api.pick_pdfs(multiple);
+  return r.result || [];
+}
+const sep = p => p.includes("\\") ? "\\" : "/";
+function suggested(path, tag) {
+  const s = sep(path), i = path.lastIndexOf(s), dir = path.slice(0, i), name = path.slice(i + 1);
+  return dir + s + name.replace(/\.pdf$/i, "") + "." + tag + ".pdf";
+}
+// Where to save: a native save dialog in the window (it asks before replacing a file),
+// the optional typed path in the browser. null = the person cancelled.
+async function chooseOut(path, tag, manualId) {
+  if (inWindow()) {
+    const r = await window.pywebview.api.pick_save(suggested(path, tag));
+    return r.result ? { path: r.result, overwrite: true } : null;
+  }
+  return { path: $(manualId).value.trim(), overwrite: false };
+}
+
+function newEntry(path, screen) {
+  const e = { id: nextId++, path, screen, info: null, lock: false, wrong: false, error: "" };
+  entries[e.id] = e;
+  return e;
+}
+async function load(e) {
+  e.error = ""; e.lock = false; e.wrong = false;
+  try { e.info = await call("inspect", e.path, passwords[e.path] || ""); e.path = e.info.path; }
+  catch (err) {
+    e.info = null;
+    if (err.out && err.out.needs_password) { e.lock = true; e.wrong = !!err.out.wrong_password; }
+    else e.error = err.message;
+  }
+}
+const ready = e => !!(e && e.info);
+const pw = e => passwords[e.path] || "";
+
+function fileHtml(e, tools = "", num = "") {
+  const name = e.info ? e.info.name : e.path.split(/[\\/]/).pop();
+  let what = `<b dir="auto">${esc(name)}</b>`;
+  if (e.info) {
+    what += `<span class="tag">${plural(e.info.pages, "page")}</span><span class="tag">${kb(e.info.bytes)}</span>`;
+    if (e.info.protected) what += `<span class="tag">opened with password</span>`;
+    else if (e.info.encrypted) what += `<span class="tag">encrypted, no password needed</span>`;
+  }
+  what += `<small dir="auto">${esc(e.info ? e.info.folder : e.path)}</small>`;
+  let lock = "";
+  if (e.lock) lock = `<div class="lock">
+      <div class="${e.wrong ? "bad" : "warn"}">${e.wrong ? "That password is not correct. Try again." : "This PDF is protected by a password. Type its password to open it."}</div>
+      <div class="row"><div><input type="password" data-pwfor="${e.id}" autocomplete="off" dir="auto" aria-label="Password for ${esc(name)}"></div>
+        <div class="narrow"><button class="btn" data-unlock="${e.id}">Open</button></div></div>
+      <div class="note" style="margin-top:6px">The password is used only to open the file and is forgotten when you close leafpress. leafpress never tries to guess passwords.</div></div>`;
+  const err = e.error ? `<div class="err" style="width:100%">${esc(e.error)}</div>` : "";
+  return `<div class="file">${num ? `<span class="num">${num}</span>` : ""}<div class="what">${what}</div>${tools ? `<div class="tools">${tools}</div>` : ""}${lock}${err}</div>`;
+}
+
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-unlock]");
+  if (!b) return;
+  const e = entries[b.dataset.unlock];
+  const input = document.querySelector(`[data-pwfor="${e.id}"]`);
+  if (!input.value) { input.focus(); return; }
+  passwords[e.path] = input.value;
+  await load(e);
+  render(e.screen);
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && ev.target.dataset && ev.target.dataset.pwfor)
+    document.querySelector(`[data-unlock="${ev.target.dataset.pwfor}"]`).click();
+});
+
+function doneHtml(r, what) {
+  let h = `<div class="done"><span class="ok">Saved.</span> ${what}<br><span dir="auto">${esc(r.path || r.folder)}</span></div>`;
+  if (r.password_removed) h += `<div class="warn" style="margin-top:8px">The new file has no password: anyone who gets it can open it.</div>`;
+  return h;
+}
+const errHtml = e => `<div class="err">${esc(e.message)}</div>`;
+
+// -- tabs ----------------------------------------------------------------
+const remember = (k, v) => { try { localStorage.setItem("leafpress." + k, v); } catch (_) {} };
+const recall = k => { try { return localStorage.getItem("leafpress." + k); } catch (_) { return null; } };
+function show(tab) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === tab));
+  remember("tab", tab);
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
+
+const renders = {};
+const render = screen => renders[screen]();
+
+// -- merge ---------------------------------------------------------------
+let mergeList = [];
+renders.merge = () => {
+  $("mg-list").innerHTML = mergeList.length ? mergeList.map((e, i) => fileHtml(e,
+      `<button class="btn small" data-mg="up" data-i="${i}" ${i === 0 ? "disabled" : ""} title="Move up" aria-label="Move up">↑</button>
+       <button class="btn small" data-mg="down" data-i="${i}" ${i === mergeList.length - 1 ? "disabled" : ""} title="Move down" aria-label="Move down">↓</button>
+       <button class="btn small" data-mg="remove" data-i="${i}" title="Remove from the list" aria-label="Remove">✕</button>`, i + 1)).join("")
+    : `<div class="muted">No files yet.</div>`;
+  const ok = mergeList.filter(ready);
+  const pages = ok.reduce((n, e) => n + e.info.pages, 0);
+  $("mg-total").textContent = mergeList.length ? `${plural(mergeList.length, "file")}, ${plural(pages, "page")} in all` +
+    (ok.length < mergeList.length ? ` (${mergeList.length - ok.length} not opened yet)` : "") : "";
+  $("mg-go").disabled = mergeList.length < 2 || ok.length < mergeList.length;
+};
+async function addMerge(paths) {
+  for (const p of paths) {
+    const e = newEntry(p, "merge");
+    mergeList.push(e);
+    await load(e);
+  }
+  $("mg-res").innerHTML = "";
+  render("merge");
+}
+$("mg-add").onclick = async () => addMerge(await pickPdfs(true));
+$("mg-add2").onclick = () => {
+  const paths = $("mg-paths").value.split(/\r?\n/).map(s => s.trim().replace(/^"|"$/g, "")).filter(Boolean);
+  $("mg-paths").value = "";
+  addMerge(paths);
+};
+$("mg-list").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-mg]");
+  if (!b) return;
+  const i = +b.dataset.i, l = mergeList;
+  if (b.dataset.mg === "up" && i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]];
+  if (b.dataset.mg === "down" && i < l.length - 1) [l[i + 1], l[i]] = [l[i], l[i + 1]];
+  if (b.dataset.mg === "remove") l.splice(i, 1);
+  render("merge");
+});
+$("mg-go").onclick = async () => {
+  const out = await chooseOut(mergeList[0].path, "merged", "mg-out");
+  if (!out) return;
+  $("mg-res").innerHTML = `<span class="muted">Merging…</span>`;
+  try {
+    const r = await call("merge", mergeList.map(e => [e.path, pw(e)]), out.path, out.overwrite);
+    $("mg-res").innerHTML = doneHtml(r, `${plural(r.files, "file")} merged into ${plural(r.pages, "page")} (${kb(r.bytes)}):`);
+  } catch (e) { $("mg-res").innerHTML = errHtml(e); }
+};
+
+// -- single-file screens -------------------------------------------------
+const single = {};   // screen -> entry
+function singlePicker(screen, onChange) {
+  const box = document.querySelector(`[data-single="${screen}"]`);
+  box.innerHTML = `<div class="window-only"><button class="btn" data-pick>Choose a PDF…</button></div>
+    <div class="browser-only"><label>Full path of the PDF file</label>
+      <div class="row"><div><input data-path dir="auto" placeholder="C:\\Users\\…\\file.pdf  or  /Users/…/file.pdf"></div>
+      <div class="narrow"><button class="btn" data-open>Open</button></div></div></div>
+    <div class="files" data-file></div>`;
+  const take = async path => {
+    if (!path) return;
+    const e = newEntry(path, screen);
+    single[screen] = e;
+    await load(e);
+    render(screen);
+  };
+  box.querySelector("[data-pick]").onclick = async () => take((await pickPdfs(false))[0]);
+  box.querySelector("[data-open]").onclick = () => take(box.querySelector("[data-path]").value.trim().replace(/^"|"$/g, ""));
+  box.querySelector("[data-path]").onkeydown = ev => { if (ev.key === "Enter") box.querySelector("[data-open]").click(); };
+  renders[screen] = () => {
+    const e = single[screen];
+    box.querySelector("[data-file]").innerHTML = e ? fileHtml(e) : "";
+    onChange(e);
+  };
+}
+
+async function checkRanges(inputId, hintId, e, emptyText = "") {
+  const text = $(inputId).value;
+  if (!text.trim()) { $(hintId).innerHTML = emptyText; return null; }
+  if (!ready(e)) { $(hintId).innerHTML = ""; return false; }
+  try {
+    const r = await call("check_ranges", text, e.info.pages);
+    $(hintId).innerHTML = `<span class="ok">${plural(r.count, "page")}: ${esc(r.pages)}</span>`;
+    return true;
+  } catch (err) { $(hintId).innerHTML = `<span class="bad">${esc(err.message)}</span>`; return false; }
+}
+
+// -- split ---------------------------------------------------------------
+let spValid = null;
+async function splitState() {
+  const e = single.split;
+  spValid = await checkRanges("sp-ranges", "sp-check", e, ready(e) ? `<span class="muted">The file has ${plural(e.info.pages, "page")}.</span>` : "");
+  $("sp-one").disabled = !ready(e) || spValid !== true;
+  $("sp-each").disabled = !ready(e) || spValid === false;
+}
+singlePicker("split", () => { $("sp-res").innerHTML = ""; splitState(); });
+$("sp-ranges").oninput = debounce(splitState);
+$("sp-one").onclick = async () => {
+  const e = single.split;
+  const out = await chooseOut(e.path, "pages", "sp-out");
+  if (!out) return;
+  try {
+    const r = await call("extract", e.path, pw(e), $("sp-ranges").value, out.path, out.overwrite);
+    $("sp-res").innerHTML = doneHtml(r, `${plural(r.pages, "page")} (${esc(r.selected)}) saved as one PDF:`);
+  } catch (err) { $("sp-res").innerHTML = errHtml(err); }
+};
+$("sp-each").onclick = async () => {
+  const e = single.split;
+  let folder = "";
+  if (inWindow()) {
+    const r = await window.pywebview.api.pick_folder(e.info.folder);
+    if (!r.result) return;
+    folder = r.result;
+  } else folder = $("sp-folder").value.trim();
+  $("sp-res").innerHTML = `<span class="muted">Writing files…</span>`;
+  try {
+    const r = await call("split_pages", e.path, pw(e), $("sp-ranges").value, folder);
+    $("sp-res").innerHTML = doneHtml(r, `${plural(r.files, "file")} (${esc(r.first)}${r.files > 1 ? " … " + esc(r.last) : ""}) written to ${r.created_folder ? "a new folder" : "the folder"}:`);
+  } catch (err) { $("sp-res").innerHTML = errHtml(err); }
+};
+
+// -- rotate / delete -----------------------------------------------------
+async function rotateState() {
+  const e = single.rotate;
+  const a = await checkRanges("rt-pages", "rt-check", e);
+  const d = await checkRanges("rt-del", "rt-dcheck", e);
+  $("rt-go").disabled = !ready(e) || a === false || d === false || (a === null && d === null);
+}
+singlePicker("rotate", () => { $("rt-res").innerHTML = ""; rotateState(); });
+$("rt-pages").oninput = $("rt-del").oninput = debounce(rotateState);
+$("rt-go").onclick = async () => {
+  const e = single.rotate;
+  const out = await chooseOut(e.path, "edited", "rt-out");
+  if (!out) return;
+  try {
+    const r = await call("rotate_delete", e.path, pw(e), $("rt-pages").value, +$("rt-angle").value, $("rt-del").value, out.path, out.overwrite);
+    const parts = [r.rotated && `rotated ${esc(r.rotated)}`, r.deleted && `deleted ${esc(r.deleted)}`].filter(Boolean).join("; ");
+    $("rt-res").innerHTML = doneHtml(r, `${parts}. The new file has ${plural(r.pages, "page")}:`);
+  } catch (err) { $("rt-res").innerHTML = errHtml(err); }
+};
+
+// -- info / clean --------------------------------------------------------
+singlePicker("info", async e => {
+  $("in-res").innerHTML = "";
+  $("in-clean").disabled = !ready(e);
+  if (!ready(e)) { $("in-out").innerHTML = `<span class="muted">Choose a PDF to see its details.</span>`; return; }
+  try {
+    const r = await call("info", e.path, pw(e));
+    const row = (k, v) => `<tr><th>${esc(k)}</th><td dir="auto">${v}</td></tr>`;
+    let h = `<h2>${esc(r.name)}</h2><table>`;
+    h += row("Pages", r.pages.toLocaleString());
+    h += row("Page size", r.sizes.map(s => esc(s.size) + (r.sizes.length > 1 ? ` <span class="muted">× ${s.count}, first on page ${s.first}</span>` : "")).join("<br>"));
+    h += row("Encrypted", r.encrypted ? (r.protected ? "Yes, opened with your password" : "Yes, but it opens without a password (it may restrict printing or copying)") : "No");
+    h += row("File size", kb(r.bytes));
+    h += row("PDF version", esc(r.version || "unknown"));
+    h += `</table><h2 style="margin-top:16px">Document information</h2>`;
+    const meta = r.metadata.concat(r.other_metadata);
+    h += meta.length ? `<table>${meta.map(([k, v]) => row(k, esc(v))).join("")}</table>` : `<div class="muted">None.</div>`;
+    h += `<h2 style="margin-top:16px">XMP metadata</h2>`;
+    const xmp = Object.entries(r.xmp);
+    h += !r.has_xmp ? `<div class="muted">None.</div>`
+      : xmp.length ? `<table>${xmp.map(([k, v]) => row(k, esc(v))).join("")}</table>` : `<div>Present (no common fields).</div>`;
+    $("in-out").innerHTML = h;
+  } catch (err) { $("in-out").innerHTML = errHtml(err); }
+});
+$("in-clean").onclick = async () => {
+  const e = single.info;
+  const out = await chooseOut(e.path, "clean", "in-cout");
+  if (!out) return;
+  try {
+    const r = await call("clean", e.path, pw(e), out.path, out.overwrite);
+    const what = (r.removed.length ? `Removed ${plural(r.removed.length, "information field")}` : "No document information to remove") +
+      (r.had_xmp ? " and the XMP metadata" : "") + (r.verified ? "; checked: the copy has none left" : "") + ":";
+    $("in-res").innerHTML = doneHtml(r, what);
+  } catch (err) { $("in-res").innerHTML = errHtml(err); }
+};
+
+// -- start ---------------------------------------------------------------
+async function start() {
+  document.body.classList.toggle("browser", !inWindow());
+  try {
+    const v = await call("versions"); $("ver").textContent = `leafpress ${v.leafpress} · pypdf ${v.pypdf}`;
+  } catch (e) { document.querySelector("main").insertAdjacentHTML("afterbegin", `<div class="err">Could not start: ${esc(e.message)}</div>`); return; }
+  ["merge", "split", "rotate", "info"].forEach(render);
+  const tab = recall("tab"); if (tab && $(tab)) show(tab);
+}
+if (TOKEN && !TOKEN.startsWith("__")) start();
+else if (inWindow()) start();
+else window.addEventListener("pywebviewready", start);
+</script>
+</body>
+</html>

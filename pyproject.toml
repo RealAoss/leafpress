@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leafpress"
+dynamic = ["version"]
+description = "Offline PDF tools in a desktop window: merge, extract and split pages, rotate and delete pages, read and remove metadata."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "leafpress contributors" }]
+keywords = ["pdf", "merge", "split", "rotate", "metadata", "offline", "desktop", "privacy"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: Arabic",
+    "Natural Language :: English",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Office/Business",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "pypdf>=5",
+    # pypdf needs it to open AES-encrypted PDFs, the kind most programs make today
+    "cryptography>=3.1",
+]
+
+[project.optional-dependencies]
+window = ["pywebview>=5"]
+
+[project.urls]
+Homepage = "https://github.com/RealAoss/leafpress"
+Source = "https://github.com/RealAoss/leafpress"
+Issues = "https://github.com/RealAoss/leafpress/issues"
+Changelog = "https://github.com/RealAoss/leafpress/blob/main/CHANGELOG.md"
+
+[project.scripts]
+leafpress = "leafpress.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+leafpress = ["ui/*.html"]
+
+[tool.setuptools.dynamic]
+version = { attr = "leafpress.__version__" }

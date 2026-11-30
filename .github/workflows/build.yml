@@ -1,0 +1,97 @@
+name: Build apps
+
+# Builds leafpress.exe (Windows) and leafpress.app (macOS, Apple silicon and Intel)
+# on every push, and attaches them to a GitHub release when one is published.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            asset: windows
+          - os: macos-latest
+            asset: macos-apple-silicon
+          - os: macos-15-intel
+            asset: macos-intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install . "pywebview>=5" "pyinstaller>=6.10"
+      - name: Test
+        run: python -m unittest discover -s tests -v
+      - name: Build
+        run: pyinstaller --noconfirm --clean packaging/leafpress.spec
+
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/leafpress.exe -ArgumentList "--browser","--no-open","--port","8799","--token","ci" -PassThru
+          Start-Sleep -Seconds 8
+          $h = @{"X-Leafpress-Token"="ci"}
+          $r = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8799/api -Headers $h -ContentType "application/json" -Body '{"name":"versions","args":[]}'
+          $c = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8799/api -Headers $h -ContentType "application/json" -Body '{"name":"check_ranges","args":["1-3, 5, 8-", 10]}'
+          Stop-Process -Id $p.Id -Force
+          if (-not $r.result.leafpress) { throw "the packaged app did not answer" }
+          if ($c.result.count -ne 7) { throw "page ranges gave $($c.result.count), expected 7" }
+          $r.result | Format-List
+      - name: Smoke test (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          dist/leafpress.app/Contents/MacOS/leafpress --browser --no-open --port 8799 --token ci &
+          sleep 8
+          curl -sf -X POST http://127.0.0.1:8799/api -H "X-Leafpress-Token: ci" -H "Content-Type: application/json" -d '{"name":"versions","args":[]}' | tee out.json
+          curl -sf -X POST http://127.0.0.1:8799/api -H "X-Leafpress-Token: ci" -H "Content-Type: application/json" -d '{"name":"check_ranges","args":["1-3, 5, 8-", 10]}' | tee ranges.json
+          kill %1
+          grep -q '"leafpress"' out.json
+          grep -q '"count": 7' ranges.json
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item dist/leafpress.exe out/leafpress-${{ matrix.asset }}.exe
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir out
+          ditto -c -k --keepParent dist/leafpress.app out/leafpress-${{ matrix.asset }}.zip
+      - uses: actions/upload-artifact@v5
+        with:
+          name: leafpress-${{ matrix.asset }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: out
+          merge-multiple: true
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" out/* --repo "${{ github.repository }}" --clobber
