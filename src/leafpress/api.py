@@ -3,7 +3,8 @@
 Every function takes plain JSON values (paths, page ranges, passwords) and
 returns a JSON-ready dict, so the same code serves the desktop window
 (pywebview) and the browser fallback (a local HTTP server). Nothing here
-touches the network.
+touches the network, except ``check_update``, which runs only when the person
+clicks "Check for updates".
 
 Safety rules kept by every function that writes:
 - an input file is never modified, overwritten or deleted;
@@ -16,8 +17,12 @@ Safety rules kept by every function that writes:
 from __future__ import annotations
 
 import io
+import json
 import os
 import re
+import urllib.error
+import urllib.request
+import webbrowser
 from datetime import datetime
 
 import pypdf
@@ -31,16 +36,28 @@ MAX_SPLIT_FILES = 2000                # files written by "one file per page"
 MAX_RANGE_TEXT = 2000
 ANGLES = (90, 180, 270)
 
+REPO = "RealAoss/leafpress"
+RELEASES_API = f"https://api.github.com/repos/{REPO}/releases/latest"
+RELEASES_PAGE = f"https://github.com/{REPO}/releases"
+UPDATE_TIMEOUT = 10
+MAX_UPDATE_REPLY = 2 * 1024 * 1024
+_RELEASE_URL = re.compile(r"^https://github\.com/RealAoss/leafpress/releases(/[A-Za-z0-9._\-]+)*/?$")
+
 
 class UserError(ValueError):
     """A message meant for the person using the app.
 
-    ``data`` is merged into the error reply, e.g. ``{"needs_password": path}``
-    so the page can ask for the password of that file.
+    ``code`` is a stable name the page uses to show the message in the
+    person's language; ``params`` are the values inside the message (numbers,
+    file names). The English ``message`` is the fallback. ``data`` is merged
+    into the error reply, e.g. ``{"needs_password": path}`` so the page can ask
+    for the password of that file.
     """
 
-    def __init__(self, message: str, **data) -> None:
+    def __init__(self, code: str, message: str, params: dict | None = None, **data) -> None:
         super().__init__(message)
+        self.code = code
+        self.params = params or {}
         self.data = data
 
 
@@ -49,6 +66,10 @@ class UserError(ValueError):
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 _DASHES = re.compile("[‐-―−]")
 _ITEM = re.compile(r"^(\d+)?\s*(-)?\s*(\d+)?$")
+
+
+def _pages_word(n: int) -> str:
+    return f"{n:,} page{'s' if n != 1 else ''}"
 
 
 def parse_ranges(text: str, page_count: int) -> list:
@@ -61,22 +82,23 @@ def parse_ranges(text: str, page_count: int) -> list:
     past the end or a backwards range such as ``5-3`` is a ``UserError``.
     """
     if not isinstance(text, str):
-        raise UserError("type the pages, for example 1-3, 5, 8-")
+        raise UserError("ranges_empty", "type the pages, for example 1-3, 5, 8-")
     if len(text) > MAX_RANGE_TEXT:
-        raise UserError("the list of pages is too long")
+        raise UserError("ranges_too_long", "the list of pages is too long")
     if not isinstance(page_count, int) or page_count < 1:
-        raise UserError("the file has no pages")
+        raise UserError("no_pages", "the file has no pages")
     norm = _DASHES.sub("-", text.translate(_DIGITS)).replace("،", ",")
     if not norm.strip():
-        raise UserError("type the pages, for example 1-3, 5, 8-")
+        raise UserError("ranges_empty", "type the pages, for example 1-3, 5, 8-")
     out: list = []
     for raw in norm.split(","):
         item = raw.strip()
         if not item:
-            raise UserError("there is an empty item between commas")
+            raise UserError("ranges_empty_item", "there is an empty item between commas")
         m = _ITEM.match(item)
         if not m or not (m.group(1) or m.group(3)) or (m.group(2) is None and m.group(3)):
-            raise UserError(f"“{raw.strip()}” is not a page number or a range like 2-5")
+            raise UserError("ranges_bad_item", f"“{item}” is not a page number or a range like 2-5",
+                            {"item": item})
         a, dash, b = m.groups()
         if dash is None:
             first = last = int(a)
@@ -85,15 +107,17 @@ def parse_ranges(text: str, page_count: int) -> list:
             last = int(b) if b else page_count
         for n in (first, last):
             if n < 1:
-                raise UserError("pages are numbered from 1")
+                raise UserError("ranges_from_one", "pages are numbered from 1")
             if n > page_count:
-                raise UserError(f"page {n} is past the end: the file has "
-                                f"{page_count} page{'s' if page_count != 1 else ''}")
+                raise UserError("ranges_past_end", f"page {n} is past the end: the file has "
+                                f"{_pages_word(page_count)}", {"page": n, "count": page_count})
         if first > last:
-            raise UserError(f"“{item}” runs backwards; write {last}-{first}")
+            raise UserError("ranges_backwards", f"“{item}” runs backwards; write {last}-{first}",
+                            {"item": item, "fixed": f"{last}-{first}"})
         out.extend(range(first - 1, last))
         if len(out) > MAX_PAGES_OUT:
-            raise UserError(f"at most {MAX_PAGES_OUT:,} pages at a time")
+            raise UserError("ranges_too_many", f"at most {MAX_PAGES_OUT:,} pages at a time",
+                            {"max": MAX_PAGES_OUT})
     return out
 
 
@@ -122,14 +146,14 @@ def _name(path: str) -> str:
 
 def _check_input(path) -> str:
     if not isinstance(path, str) or not path.strip():
-        raise UserError("choose a PDF file first")
+        raise UserError("no_file", "choose a PDF file first")
     path = os.path.abspath(os.path.expanduser(path.strip().strip('"')))
     if not os.path.exists(path):
-        raise UserError(f"file not found: {path}")
+        raise UserError("not_found", f"file not found: {path}", {"path": path})
     if os.path.isdir(path):
-        raise UserError(f"this is a folder, not a PDF file: {path}")
+        raise UserError("is_folder", f"this is a folder, not a PDF file: {path}", {"path": path})
     if os.path.getsize(path) > MAX_FILE_BYTES:
-        raise UserError(f"{_name(path)} is larger than 1 GB")
+        raise UserError("too_large", f"{_name(path)} is larger than 1 GB", {"name": _name(path)})
     return path
 
 
@@ -142,13 +166,16 @@ def _open(path, password: str = "") -> tuple:
     nothing is guessed and nothing is stored.
     """
     path = _check_input(path)
+    name = _name(path)
     try:
         with open(path, "rb") as fh:
             data = fh.read()
     except OSError as exc:
-        raise UserError(f"could not read {_name(path)}: {exc.strerror or exc}") from None
+        detail = str(exc.strerror or exc)
+        raise UserError("read_failed", f"could not read {name}: {detail}",
+                        {"name": name, "detail": detail}) from None
     if b"%PDF" not in data[:1024]:
-        raise UserError(f"{_name(path)} is not a PDF file")
+        raise UserError("not_pdf", f"{name} is not a PDF file", {"name": name})
     try:
         reader = PdfReader(io.BytesIO(data))
         protected = False
@@ -156,20 +183,23 @@ def _open(path, password: str = "") -> tuple:
             if reader.decrypt("") == 0:
                 protected = True
                 if not password:
-                    raise UserError(f"{_name(path)} is protected by a password. Type the password "
-                                    "to open it.", needs_password=path)
+                    raise UserError("needs_password", f"{name} is protected by a password. Type the "
+                                    "password to open it.", {"name": name}, needs_password=path)
                 if reader.decrypt(password) == 0:
-                    raise UserError(f"the password for {_name(path)} is not correct",
-                                    needs_password=path, wrong_password=True)
+                    raise UserError("wrong_password", f"the password for {name} is not correct",
+                                    {"name": name}, needs_password=path, wrong_password=True)
         len(reader.pages)  # parse the page tree now, so damage shows up here
     except UserError:
         raise
     except DependencyError:
-        raise UserError(f"{_name(path)} uses an encryption this build cannot open") from None
+        raise UserError("unsupported_encryption", f"{name} uses an encryption this build cannot open",
+                        {"name": name}) from None
     except FileNotDecryptedError:
-        raise UserError(f"{_name(path)} is protected by a password", needs_password=path) from None
+        raise UserError("needs_password", f"{name} is protected by a password", {"name": name},
+                        needs_password=path) from None
     except (PdfReadError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
-        raise UserError(f"{_name(path)} could not be read as a PDF ({exc})") from None
+        raise UserError("unreadable", f"{name} could not be read as a PDF ({exc})",
+                        {"name": name, "detail": str(exc)}) from None
     return reader, path, protected
 
 
@@ -187,11 +217,14 @@ def _size(page) -> dict:
     if (page.rotation or 0) % 180 == 90:
         w, h = h, w
     wm, hm = round(_pt_to_mm(w)), round(_pt_to_mm(h))
-    name = ""
+    paper = ""
     for (a, b), label in _PAPER.items():
         if abs(min(wm, hm) - a) <= 2 and abs(max(wm, hm) - b) <= 2:
-            name = f"{label} {'landscape' if wm > hm else 'portrait'}"
-    return {"w_pt": round(w, 1), "h_pt": round(h, 1), "w_mm": wm, "h_mm": hm, "name": name}
+            paper = label
+    orient = "landscape" if wm > hm else "portrait"
+    name = f"{paper} {orient}" if paper else ""
+    return {"w_pt": round(w, 1), "h_pt": round(h, 1), "w_mm": wm, "h_mm": hm, "name": name,
+            "paper": paper, "orient": orient}
 
 
 def _size_label(s: dict) -> str:
@@ -241,15 +274,15 @@ def _target(out_path, inputs: list, tag: str, overwrite: bool) -> str:
         out += ".pdf"
     folder = os.path.dirname(out)
     if not os.path.isdir(folder):
-        raise UserError(f"the folder does not exist: {folder}")
+        raise UserError("folder_missing", f"the folder does not exist: {folder}", {"folder": folder})
     if os.path.isdir(out):
-        raise UserError(f"this is a folder: {out}")
+        raise UserError("out_is_folder", f"this is a folder: {out}", {"path": out})
     for p in inputs:
         if _same_file(out, p):
-            raise UserError("the new file cannot replace one of the files it is made from; "
-                            "choose another name")
+            raise UserError("out_is_input", "the new file cannot replace one of the files it is made "
+                            "from; choose another name")
     if os.path.exists(out) and not overwrite:
-        raise UserError(f"a file with this name already exists: {out}")
+        raise UserError("exists", f"a file with this name already exists: {out}", {"path": out})
     return out
 
 
@@ -269,9 +302,11 @@ def _write(writer: PdfWriter, out: str, overwrite: bool) -> int:
         with open(out, "wb" if overwrite else "xb") as fh:
             fh.write(data)
     except FileExistsError:
-        raise UserError(f"a file with this name already exists: {out}") from None
+        raise UserError("exists", f"a file with this name already exists: {out}", {"path": out}) from None
     except OSError as exc:
-        raise UserError(f"could not save {out}: {exc.strerror or exc}") from None
+        detail = str(exc.strerror or exc)
+        raise UserError("save_failed", f"could not save {out}: {detail}",
+                        {"path": out, "detail": detail}) from None
     return len(data)
 
 
@@ -287,22 +322,23 @@ def _done(out: str, pages: int, size: int, protected: bool, **extra) -> dict:
 def merge(items, out_path: str = "", overwrite: bool = False) -> dict:
     """Join PDFs in the given order. ``items``: ``[[path, password], ...]``."""
     if not isinstance(items, list) or len(items) < 2:
-        raise UserError("choose at least two PDF files to merge")
+        raise UserError("merge_two", "choose at least two PDF files to merge")
     if len(items) > MAX_FILES:
-        raise UserError(f"at most {MAX_FILES} files at a time")
+        raise UserError("too_many_files", f"at most {MAX_FILES} files at a time", {"max": MAX_FILES})
     readers, paths, protected = [], [], False
     for item in items:
         if isinstance(item, str):
             item = [item, ""]
         if not isinstance(item, list) or not item:
-            raise UserError("bad file list")
+            raise UserError("bad_list", "bad file list")
         reader, path, prot = _open(item[0], item[1] if len(item) > 1 else "")
         readers.append(reader)
         paths.append(path)
         protected = protected or prot
     total = sum(len(r.pages) for r in readers)
     if total > MAX_PAGES_OUT:
-        raise UserError(f"the result would have {total:,} pages; at most {MAX_PAGES_OUT:,}")
+        raise UserError("merge_too_many_pages", f"the result would have {total:,} pages; "
+                        f"at most {MAX_PAGES_OUT:,}", {"total": total, "max": MAX_PAGES_OUT})
     out = _target(out_path, paths, "merged", overwrite)
     writer = PdfWriter()
     for reader in readers:
@@ -334,13 +370,14 @@ def split_pages(path, password: str, ranges: str = "", folder: str = "") -> dict
     pages = parse_ranges(ranges, count) if (ranges or "").strip() else list(range(count))
     pages = list(dict.fromkeys(pages))  # one file per page, even if listed twice
     if len(pages) > MAX_SPLIT_FILES:
-        raise UserError(f"at most {MAX_SPLIT_FILES:,} files at a time")
+        raise UserError("split_too_many", f"at most {MAX_SPLIT_FILES:,} files at a time",
+                        {"max": MAX_SPLIT_FILES})
     stem = os.path.splitext(_name(path))[0]
     width = max(3, len(str(count)))
     if folder and str(folder).strip():
         target = os.path.abspath(os.path.expanduser(str(folder).strip().strip('"')))
         if not os.path.isdir(target):
-            raise UserError(f"the folder does not exist: {target}")
+            raise UserError("folder_missing", f"the folder does not exist: {target}", {"folder": target})
         created = False
     else:
         parent = os.path.dirname(path)
@@ -352,13 +389,16 @@ def split_pages(path, password: str, ranges: str = "", folder: str = "") -> dict
     names = [os.path.join(target, f"{stem}.p{i + 1:0{width}d}.pdf") for i in pages]
     taken = [n for n in names if os.path.exists(n)]
     if taken:
-        raise UserError(f"{len(taken)} file(s) with these names already exist in that folder, "
-                        f"for example {_name(taken[0])}; choose another folder")
+        raise UserError("split_exists", f"{len(taken)} file(s) with these names already exist in that "
+                        f"folder, for example {_name(taken[0])}; choose another folder",
+                        {"count": len(taken), "name": _name(taken[0])})
     if created:
         try:
             os.mkdir(target)
         except OSError as exc:
-            raise UserError(f"could not create the folder {target}: {exc.strerror or exc}") from None
+            detail = str(exc.strerror or exc)
+            raise UserError("mkdir_failed", f"could not create the folder {target}: {detail}",
+                            {"folder": target, "detail": detail}) from None
     written = 0
     for i, out in zip(pages, names):
         writer = PdfWriter()
@@ -380,15 +420,15 @@ def rotate_delete(path, password: str, rotate: str = "", angle: int = 90, delete
     rot = set(parse_ranges(rotate, count)) if (rotate or "").strip() else set()
     dele = set(parse_ranges(delete, count)) if (delete or "").strip() else set()
     if not rot and not dele:
-        raise UserError("type the pages to rotate or to delete")
+        raise UserError("nothing_to_do", "type the pages to rotate or to delete")
     try:
         angle = int(angle)
     except (TypeError, ValueError):
         angle = 0
     if rot and angle not in ANGLES:
-        raise UserError("rotate by 90, 180 or 270 degrees")
+        raise UserError("bad_angle", "rotate by 90, 180 or 270 degrees")
     if len(dele) >= count:
-        raise UserError("this would delete every page; a PDF needs at least one")
+        raise UserError("delete_all", "this would delete every page; a PDF needs at least one")
     out = _target(out_path, [path], "edited", overwrite)
     writer = PdfWriter(clone_from=reader)
     for i in sorted(rot - dele):
@@ -440,7 +480,8 @@ def info(path, password: str = "") -> dict:
         except Exception:  # a broken page box should not hide the rest
             continue
         label = _size_label(s)
-        entry = sizes.setdefault(label, {"size": label, "count": 0, "first": n})
+        entry = sizes.setdefault(label, {"size": label, "count": 0, "first": n, "w_mm": s["w_mm"],
+                                         "h_mm": s["h_mm"], "paper": s["paper"], "orient": s["orient"]})
         entry["count"] += 1
     meta, other = [], []
     raw = reader.metadata or {}
@@ -517,6 +558,71 @@ def clean(path, password: str = "", out_path: str = "", overwrite: bool = False)
                  page_xmp=page_xmp, verified=not left)
 
 
+# -- 5. updates (the only network request, made only when asked) ---------------
+
+def _version_tuple(text):
+    """``"v1.2"`` -> ``(1, 2)``; ``None`` when it does not start with a number."""
+    m = re.match(r"^\s*[vV]?(\d+(?:\.\d+)*)", text) if isinstance(text, str) else None
+    if not m:
+        return None
+    return tuple(int(x) for x in m.group(1).split("."))
+
+
+def _compare(a: tuple, b: tuple) -> int:
+    n = max(len(a), len(b))
+    a, b = a + (0,) * (n - len(a)), b + (0,) * (n - len(b))
+    return (a > b) - (a < b)
+
+
+def check_update(timeout: float = UPDATE_TIMEOUT) -> dict:
+    """Ask GitHub for the latest release and compare it with this version.
+
+    Never raises: problems come back as ``{"status": "error", "reason": ...}``
+    with reason ``offline``, ``rate_limited``, ``http`` or ``bad_reply``.
+    """
+    from . import __version__
+    current = __version__
+    fail = lambda reason: {"status": "error", "reason": reason, "current": current}  # noqa: E731
+    req = urllib.request.Request(RELEASES_API, headers={
+        "User-Agent": f"leafpress/{current}", "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            body = res.read(MAX_UPDATE_REPLY + 1)
+    except urllib.error.HTTPError as exc:
+        try:
+            exc.close()
+        except Exception:
+            pass
+        return fail("rate_limited" if exc.code in (403, 429) else "http")
+    except Exception:  # URLError, timeouts, no network, proxy trouble
+        return fail("offline")
+    try:
+        if len(body) > MAX_UPDATE_REPLY:
+            return fail("bad_reply")
+        data = json.loads(body.decode("utf-8"))
+        tag = data.get("tag_name") if isinstance(data, dict) else None
+        latest = _version_tuple(tag)
+        mine = _version_tuple(current)
+        if latest is None or mine is None:
+            return fail("bad_reply")
+        url = data.get("html_url")
+        if not isinstance(url, str) or not _RELEASE_URL.match(url):
+            url = RELEASES_PAGE + "/latest"
+        newer = _compare(latest, mine) > 0
+        return {"status": "newer" if newer else "current", "current": current,
+                "latest": tag.strip().lstrip("vV"), "url": url}
+    except Exception:
+        return fail("bad_reply")
+
+
+def open_release(url) -> dict:
+    """Open a leafpress release page on GitHub in the default browser. Any
+    other address is refused."""
+    if not isinstance(url, str) or not _RELEASE_URL.match(url) or ".." in url:
+        raise UserError("bad_url", "only the leafpress release page on GitHub can be opened here")
+    return {"opened": bool(webbrowser.open(url))}
+
+
 # -- dispatch ------------------------------------------------------------------
 
 def versions() -> dict:
@@ -536,22 +642,28 @@ class Api:
             "info": info,
             "clean": clean,
             "versions": versions,
+            "check_update": check_update,
+            "open_release": open_release,
         }
 
     def dispatch(self, name: str, args) -> dict:
-        """Run one call; errors come back as ``{"error": message, ...}``."""
+        """Run one call; errors come back as ``{"error": message, "code": ..., "params": ...}``."""
         fn = self._table.get(name)
         if fn is None:
-            return {"error": f"unknown call {name!r}"}
+            return {"error": f"unknown call {name!r}", "code": "internal", "params": {}}
         if not isinstance(args, list):
-            return {"error": "arguments must be a list"}
+            return {"error": "arguments must be a list", "code": "internal", "params": {}}
+        if name == "check_update":
+            args = []  # the timeout is not the page's to choose
         try:
             return {"result": fn(*args)}
         except UserError as exc:
-            out = {"error": str(exc)}
+            out = {"error": str(exc), "code": exc.code, "params": exc.params}
             out.update(exc.data)
             return out
         except TypeError as exc:
-            return {"error": f"bad arguments for {name}: {exc}"}
+            return {"error": f"bad arguments for {name}: {exc}", "code": "internal",
+                    "params": {"detail": str(exc)}}
         except Exception as exc:  # a library bug must not close the window
-            return {"error": f"{type(exc).__name__}: {exc}"}
+            return {"error": f"{type(exc).__name__}: {exc}", "code": "internal",
+                    "params": {"detail": f"{type(exc).__name__}: {exc}"}}

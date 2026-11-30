@@ -4,9 +4,12 @@
 
 Offline PDF tools for Windows and macOS. Merge PDFs, take pages out, rotate or
 delete pages, and remove a PDF's metadata, without uploading your documents to
-a website. It works without internet; your files stay on your computer.
+a website. It works without internet; your files stay on your computer. The
+interface is in English and Arabic.
 
 <p align="center"><img src="packaging/leafpress.png" width="96" alt=""></p>
+
+![leafpress merging three PDFs, with the page count of each file](docs/screenshot-en.png)
 
 | Tool | What it does |
 |---|---|
@@ -36,6 +39,24 @@ goes next to the original, for example `report.pages.pdf`, `report.merged.pdf`,
 ` (2)`. It replaces an existing file only when you choose that file in the save
 dialog yourself, and never the file you are working on. It does not delete
 anything.
+
+The **Info and clean** screen lists what a PDF records about itself before you
+decide to remove it:
+
+![The Info and clean screen showing the title, author and software of a sample PDF](docs/screenshot-info-en.png)
+
+## Arabic interface / العربية
+
+The whole interface is available in English and Arabic; switch with the
+*English* / *العربية* buttons at the bottom of the sidebar. In Arabic the layout
+runs right to left, and messages, counts and errors (including page-range
+errors) are in Arabic. File names, paths and page lists stay left to right.
+leafpress starts in Arabic when your system language is Arabic, and remembers
+your choice.
+
+واجهة leafpress متاحة بالكامل بالعربية: اختر «العربية» أسفل الشريط الجانبي.
+
+![واجهة leafpress بالعربية: دمج ثلاثة ملفات PDF](docs/screenshot-ar.png)
 
 ## What it does not do
 
@@ -110,9 +131,17 @@ This program will not transfer any information to other networked systems
 unless specifically requested by the user or the person installing or
 operating it.
 
-leafpress makes no network connections. PDFs are read from and written to your
-disk only where shown in the app. Passwords you type stay in memory and are
-gone when you close the window.
+PDFs are read from and written to your disk only where shown in the app.
+Passwords you type stay in memory and are gone when you close the window.
+
+The only network request leafpress can make is the update check, and only
+when you click *Check for updates*. It asks GitHub for the latest release
+(`GET https://api.github.com/repos/RealAoss/leafpress/releases/latest`). It
+sends nothing but that request itself, with the app's version in the
+`User-Agent` header (for example `leafpress/0.2.0`); no file names, no
+documents, no identifiers. Nothing is sent when the app starts. If a newer
+version exists, a link opens the release page in your browser when you click
+it.
 
 ## Uninstall
 

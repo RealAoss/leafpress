@@ -8,6 +8,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
@@ -328,7 +329,8 @@ class InfoCleanTests(Base):
 class DispatchTests(Base):
     def test_errors_never_raise(self):
         a = api.Api()
-        self.assertEqual(a.dispatch("nope", []), {"error": "unknown call 'nope'"})
+        out = a.dispatch("nope", [])
+        self.assertEqual((out["error"], out["code"]), ("unknown call 'nope'", "internal"))
         self.assertIn("error", a.dispatch("check_ranges", ["x", 3]))
         self.assertIn("error", a.dispatch("check_ranges", "not a list"))
         self.assertIn("error", a.dispatch("check_ranges", [1, 2, 3, 4, 5]))
@@ -338,7 +340,138 @@ class DispatchTests(Base):
         locked = self.numbered("locked.pdf", 1, password=PASSWORD)
         out = api.Api().dispatch("inspect", [locked, ""])
         self.assertEqual(out["needs_password"], locked)
-        self.assertIn("error", out)
+        self.assertEqual((out["code"], out["params"]), ("needs_password", {"name": "locked.pdf"}))
+        out = api.Api().dispatch("inspect", [locked, "wrong"])
+        self.assertEqual(out["code"], "wrong_password")
+        self.assertTrue(out["wrong_password"])
+
+    def test_error_codes_and_params(self):
+        """The page translates errors by code; the values travel separately."""
+        a = api.Api()
+        cases = [
+            (["6", 5], "ranges_past_end", {"page": 6, "count": 5}),
+            (["5-3", 9], "ranges_backwards", {"item": "5-3", "fixed": "3-5"}),
+            (["abc", 9], "ranges_bad_item", {"item": "abc"}),
+            (["1,,2", 9], "ranges_empty_item", {}),
+            (["0", 9], "ranges_from_one", {}),
+            (["", 9], "ranges_empty", {}),
+        ]
+        for args, code, params in cases:
+            with self.subTest(args=args):
+                out = a.dispatch("check_ranges", args)
+                self.assertEqual((out["code"], out["params"]), (code, params))
+        src = self.numbered("تقرير.pdf", 3)
+        out = a.dispatch("rotate_delete", [src, "", "", 90, "1-"])
+        self.assertEqual(out["code"], "delete_all")
+        out = a.dispatch("inspect", [self.p("missing.pdf")])
+        self.assertEqual((out["code"], out["params"]["path"]), ("not_found", self.p("missing.pdf")))
+
+    def test_every_raised_code_is_translated_in_the_page(self):
+        import re
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(here, "src", "leafpress", "api.py"), encoding="utf-8") as fh:
+            codes = set(re.findall(r'UserError\(\s*"([a-z_]+)"', fh.read())) | {"internal", "http"}
+        with open(os.path.join(here, "src", "leafpress", "ui", "index.html"), encoding="utf-8") as fh:
+            page = fh.read()
+        self.assertGreater(len(codes), 25)
+        for code in sorted(codes):
+            with self.subTest(code=code):
+                self.assertEqual(page.count(f'"err.{code}"'), 2, f"err.{code} needs an English and an Arabic text")
+
+    def test_page_sizes_are_structured(self):
+        src = make_pdf(self.p("s.pdf"), [A4, (842, 595)])
+        sizes = api.info(src)["sizes"]
+        self.assertEqual([(s["w_mm"], s["h_mm"], s["paper"], s["orient"]) for s in sizes],
+                         [(210, 297, "A4", "portrait"), (297, 210, "A4", "landscape")])
+
+
+class FakeResponse:
+    def __init__(self, body: bytes):
+        self.body = body
+
+    def read(self, n=-1):
+        return self.body if n is None or n < 0 else self.body[:n]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+class UpdateTests(unittest.TestCase):
+    """No real network: urllib.request.urlopen is replaced in every test."""
+
+    def run_check(self, body=None, error=None, version="0.2.0"):
+        seen = {}
+
+        def fake(req, timeout=None):
+            seen["url"], seen["timeout"] = req.full_url, timeout
+            seen["agent"] = req.get_header("User-agent")
+            if error is not None:
+                raise error
+            return FakeResponse(body if isinstance(body, bytes) else json.dumps(body).encode())
+
+        with mock.patch.object(api.urllib.request, "urlopen", fake), \
+                mock.patch("leafpress.__version__", version):
+            r = api.check_update()
+        return r, seen
+
+    def release(self, tag):
+        return {"tag_name": tag, "html_url": f"https://github.com/RealAoss/leafpress/releases/tag/{tag}"}
+
+    def test_newer(self):
+        r, seen = self.run_check(self.release("v0.10.0"), version="0.9.1")
+        self.assertEqual((r["status"], r["latest"], r["current"]), ("newer", "0.10.0", "0.9.1"))
+        self.assertEqual(r["url"], "https://github.com/RealAoss/leafpress/releases/tag/v0.10.0")
+        self.assertEqual(seen["url"], "https://api.github.com/repos/RealAoss/leafpress/releases/latest")
+        self.assertEqual(seen["agent"], "leafpress/0.9.1")
+        self.assertEqual(seen["timeout"], 10)
+
+    def test_same_and_older(self):
+        self.assertEqual(self.run_check(self.release("v0.2.0"))[0]["status"], "current")
+        self.assertEqual(self.run_check(self.release("0.2"))[0]["status"], "current")
+        self.assertEqual(self.run_check(self.release("v0.1.9"))[0]["status"], "current")
+
+    def test_malformed_replies(self):
+        for body in (b"not json", b"[]", b'{"tag_name": null}', b'{"tag_name": "latest"}', b"\xff\xfe"):
+            with self.subTest(body=body):
+                r, _ = self.run_check(body)
+                self.assertEqual((r["status"], r["reason"]), ("error", "bad_reply"))
+
+    def test_foreign_release_url_is_replaced(self):
+        r, _ = self.run_check({"tag_name": "v9.0.0", "html_url": "https://example.com/evil"})
+        self.assertEqual(r["url"], "https://github.com/RealAoss/leafpress/releases/latest")
+
+    def test_network_problems(self):
+        for err, reason in ((urllib.error.URLError("no network"), "offline"),
+                            (TimeoutError("timed out"), "offline"),
+                            (OSError("unreachable"), "offline"),
+                            (urllib.error.HTTPError(api.RELEASES_API, 403, "rate limit", {}, None), "rate_limited"),
+                            (urllib.error.HTTPError(api.RELEASES_API, 404, "not found", {}, None), "http")):
+            with self.subTest(err=err):
+                r, _ = self.run_check(error=err)
+                self.assertEqual((r["status"], r["reason"]), ("error", reason))
+
+    def test_dispatch_never_raises_and_ignores_page_timeout(self):
+        with mock.patch.object(api.urllib.request, "urlopen", side_effect=urllib.error.URLError("x")) as m:
+            out = api.Api().dispatch("check_update", [0.001])
+        self.assertEqual(out["result"]["status"], "error")
+        self.assertEqual(m.call_args.kwargs["timeout"], 10)
+
+    def test_open_release_only_for_our_release_pages(self):
+        with mock.patch.object(api.webbrowser, "open", return_value=True) as opened:
+            self.assertTrue(api.open_release("https://github.com/RealAoss/leafpress/releases/tag/v0.3.0")["opened"])
+            self.assertTrue(api.open_release("https://github.com/RealAoss/leafpress/releases/latest")["opened"])
+            for bad in ("https://example.com/", "http://github.com/RealAoss/leafpress/releases/latest",
+                        "https://github.com/RealAoss/other/releases/latest",
+                        "https://github.com/RealAoss/leafpress/releases/../../evil",
+                        "https://github.com.evil.example/RealAoss/leafpress/releases/x",
+                        "https://github.com/RealAoss/leafpress/releases/x?y=1", "file:///C:/x", None, 5):
+                with self.subTest(url=bad):
+                    out = api.Api().dispatch("open_release", [bad])
+                    self.assertEqual(out["code"], "bad_url")
+            self.assertEqual(opened.call_count, 2)
 
 
 class ServerTests(Base):

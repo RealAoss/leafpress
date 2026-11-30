@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,28 +16,35 @@
   html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink); display: flex;
          font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Tahoma, "Geeza Pro", "Noto Sans Arabic", sans-serif; }
-  nav { width: 220px; flex: none; background: var(--side); border-right: 1px solid var(--line);
+  html[lang="ar"] body { font-size: 15.5px; line-height: 1.6; }
+  nav { width: 220px; flex: none; background: var(--side); border-inline-end: 1px solid var(--line);
         padding: 18px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
   nav .brand { font-size: 22px; font-weight: 700; padding: 0 10px 14px; letter-spacing: -.01em; }
   nav .brand span { color: var(--accent); }
-  nav button { all: unset; cursor: pointer; padding: 9px 12px; border-radius: 9px; display: flex; flex-direction: column; }
-  nav button:hover { background: var(--card); }
-  nav button.on { background: var(--card); box-shadow: inset 3px 0 0 var(--accent); }
-  nav button b { font-weight: 600; font-size: 14px; }
-  nav button small { color: var(--muted); font-size: 12px; }
-  nav .foot { margin-top: auto; padding: 12px 10px 0; color: var(--muted); font-size: 12px; }
+  nav button[data-tab] { all: unset; cursor: pointer; padding: 9px 12px; border-radius: 9px; font-weight: 600; font-size: 14px;
+                         border-inline-start: 3px solid transparent; }
+  nav button[data-tab]:hover { background: var(--card); }
+  nav button[data-tab].on { background: var(--card); border-inline-start-color: var(--accent); }
+  nav button[data-tab]:focus-visible { outline: 2px solid var(--accent); }
+  nav .foot { margin-top: auto; padding: 12px 6px 0; color: var(--muted); font-size: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .langs { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; align-self: flex-start; }
+  .langs button { font: inherit; font-size: 13px; border: 0; background: transparent; color: var(--ink); padding: 4px 10px; cursor: pointer; }
+  .langs button.on { background: var(--accent); color: var(--accent-ink); }
+  .linkbtn { font: inherit; font-size: 12px; background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-align: start;
+             text-decoration: underline; text-underline-offset: 2px; }
+  .linkbtn:disabled { color: var(--muted); cursor: default; }
+  #upd-out:empty { display: none; }
   main { flex: 1; overflow-y: auto; padding: 28px 32px 48px; }
   section { display: none; max-width: 860px; }
   section.on { display: block; }
   h1 { font-size: 24px; margin: 0 0 2px; }
   .sub { color: var(--muted); margin: 0 0 20px; }
-  .sub .ar { display: block; margin-top: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
   .card h2 { font-size: 15px; margin: 0 0 12px; }
   label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
-  input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  input, select, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
                   border-radius: 9px; padding: 8px 11px; width: 100%; }
-  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
   .row > * { flex: 1; min-width: 140px; }
   .row > .narrow { flex: 0 0 auto; min-width: 0; }
@@ -50,121 +57,137 @@
   .ok { color: var(--good); } .bad, .err { color: var(--bad); } .warn { color: var(--warn); } .muted { color: var(--muted); }
   .err { margin-top: 8px; }
   .hint { font-size: 13px; color: var(--muted); margin-top: 4px; min-height: 20px; }
-  .tag { display: inline-block; font-size: 12px; padding: 1px 9px; border-radius: 999px; background: var(--chip); margin-left: 6px; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 9px; border-radius: 999px; background: var(--chip); margin-inline-start: 6px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  th, td { text-align: start; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 500; font-size: 13px; width: 34%; }
   td { word-break: break-word; }
   .files { margin-top: 12px; }
   .file { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .file:first-child { border-top: 0; }
-  .file .num { color: var(--muted); width: 22px; text-align: right; flex: none; }
+  .file .num { color: var(--muted); width: 22px; text-align: end; flex: none; }
   .file .what { flex: 1; min-width: 200px; }
   .file .what b { font-weight: 600; word-break: break-word; }
   .file .what small { display: block; color: var(--muted); word-break: break-all; }
   .file .tools { display: flex; gap: 4px; flex: none; }
   .lock { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
   .lock .row { margin-top: 6px; }
-  .done { border-left: 3px solid var(--good); padding: 8px 12px; background: var(--bg); border-radius: 0 10px 10px 0; word-break: break-word; }
+  .done { border-inline-start: 3px solid var(--good); padding: 8px 12px; background: var(--bg);
+          border-start-end-radius: 10px; border-end-end-radius: 10px; word-break: break-word; }
   .browser-only { display: none; }
   body.browser .browser-only { display: block; }
   body.browser .window-only { display: none; }
   .note { font-size: 13px; color: var(--muted); }
   .mono, code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, "Noto Sans Arabic", monospace; }
   code { font-size: 13px; background: var(--chip); border-radius: 5px; padding: 0 4px; }
-  @media (max-width: 720px) { body { flex-direction: column; } nav { width: auto; flex-direction: row; overflow-x: auto; }
-    nav .brand, nav .foot { display: none; } main { padding: 18px 14px; } }
+  @media (max-width: 720px) {
+    body { flex-direction: column; }
+    nav { width: auto; flex-direction: row; flex-wrap: wrap; overflow: visible; align-items: center; padding: 8px 10px; gap: 2px 4px;
+          border-inline-end: 0; border-bottom: 1px solid var(--line); }
+    nav button[data-tab] { white-space: nowrap; padding: 7px 10px; }
+    nav .brand, nav .foot .about { display: none; }
+    nav .foot { margin-top: 0; margin-inline-start: auto; padding: 0 4px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+    .langs { align-self: center; }
+    .linkbtn { white-space: nowrap; }
+    main { padding: 18px 14px; }
+  }
 </style>
 </head>
 <body>
 <nav id="nav">
-  <div class="brand"><span>leaf</span>press</div>
-  <button data-tab="merge" class="on"><b>Merge</b><small>دمج</small></button>
-  <button data-tab="split"><b>Split / extract</b><small>تقسيم واستخراج</small></button>
-  <button data-tab="rotate"><b>Rotate and delete</b><small>تدوير وحذف صفحات</small></button>
-  <button data-tab="info"><b>Info and clean</b><small>معلومات وتنظيف</small></button>
-  <div class="foot">Works offline. Your PDFs never leave this computer.<br><span id="ver"></span></div>
+  <div class="brand"><bdi dir="ltr"><span>leaf</span>press</bdi></div>
+  <button data-tab="merge" class="on" data-i18n="nav.merge">Merge</button>
+  <button data-tab="split" data-i18n="nav.split">Split / extract</button>
+  <button data-tab="rotate" data-i18n="nav.rotate">Rotate and delete</button>
+  <button data-tab="info" data-i18n="nav.info">Info and clean</button>
+  <div class="foot">
+    <div class="langs" role="group" aria-label="Language / اللغة">
+      <button data-lang="en" lang="en">English</button><button data-lang="ar" lang="ar">العربية</button>
+    </div>
+    <button class="linkbtn" id="upd" data-i18n="upd.check">Check for updates</button>
+    <div id="upd-out"></div>
+    <div class="about"><span data-i18n="foot.offline">Works offline. Your PDFs never leave this computer.</span><br><bdi dir="ltr" id="ver"></bdi></div>
+  </div>
 </nav>
 
 <main>
-  <p class="browser-only warn" style="margin-top:0">Running in the browser: there is no file dialog here, so type or paste full file paths.
+  <p class="browser-only warn" style="margin-top:0" data-i18n="browser.note">Running in the browser: there is no file dialog here, so type or paste full file paths.
     New files are saved next to the original unless you type another place.</p>
 
   <!-- MERGE -->
   <section id="merge" class="on">
-    <h1>Merge</h1>
-    <p class="sub">Join several PDFs into one new file, in the order you choose.<span dir="rtl" class="ar">ادمج عدة ملفات PDF في ملف واحد بالترتيب اللي بدك ياه.</span></p>
+    <h1 data-i18n="merge.title">Merge</h1>
+    <p class="sub" data-i18n="merge.sub">Join several PDFs into one new file, in the order you choose.</p>
     <div class="card">
-      <div class="window-only"><button class="btn" id="mg-add">Add PDF files…</button></div>
+      <div class="window-only"><button class="btn" id="mg-add" data-i18n="merge.add">Add PDF files…</button></div>
       <div class="browser-only">
-        <label for="mg-paths">Full paths of PDF files, one per line</label>
-        <textarea id="mg-paths" dir="auto" rows="3" style="width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 11px"></textarea>
-        <div style="margin-top:8px"><button class="btn" id="mg-add2">Add these files</button></div>
+        <label for="mg-paths" data-i18n="merge.paths">Full paths of PDF files, one per line</label>
+        <textarea id="mg-paths" dir="auto" rows="3"></textarea>
+        <div style="margin-top:8px"><button class="btn" id="mg-add2" data-i18n="merge.add2">Add these files</button></div>
       </div>
       <div class="files" id="mg-list"></div>
       <div id="mg-total" class="hint"></div>
     </div>
     <div class="card">
-      <div class="browser-only"><label for="mg-out">Save as (optional; empty = next to the first file)</label><input id="mg-out" dir="auto"></div>
-      <div style="margin-top:10px"><button class="btn primary" id="mg-go" disabled>Merge into one PDF…</button></div>
+      <div class="browser-only"><label for="mg-out" data-i18n="merge.saveas">Save as (optional; empty = next to the first file)</label><input id="mg-out" dir="auto"></div>
+      <div style="margin-top:10px"><button class="btn primary" id="mg-go" disabled data-i18n="merge.go">Merge into one PDF…</button></div>
       <div id="mg-res" class="out"></div>
     </div>
   </section>
 
   <!-- SPLIT -->
   <section id="split">
-    <h1>Split / extract</h1>
-    <p class="sub">Save some pages as a new PDF, or every page as its own file.<span dir="rtl" class="ar">استخرج صفحات معيّنة أو قسّم الملف لصفحات منفصلة.</span></p>
+    <h1 data-i18n="split.title">Split / extract</h1>
+    <p class="sub" data-i18n="split.sub">Save some pages as a new PDF, or every page as its own file.</p>
     <div class="card" data-single="split"></div>
     <div class="card">
-      <label for="sp-ranges">Pages, for example <code>1-3, 5, 8-</code> (8- means 8 to the end)</label>
+      <label for="sp-ranges" data-i18n="split.pages">Pages</label>
       <input id="sp-ranges" dir="auto" class="mono" placeholder="1-3, 5, 8-">
       <div id="sp-check" class="hint"></div>
       <div class="browser-only">
-        <label for="sp-out">Save as (optional)</label><input id="sp-out" dir="auto">
-        <label for="sp-folder">Folder for one file per page (optional; empty = a new folder next to the file)</label><input id="sp-folder" dir="auto">
+        <label for="sp-out" data-i18n="common.saveas">Save as (optional)</label><input id="sp-out" dir="auto">
+        <label for="sp-folder" data-i18n="split.folder">Folder for one file per page</label><input id="sp-folder" dir="auto">
       </div>
       <div class="row" style="margin-top:12px">
-        <div class="narrow"><button class="btn primary" id="sp-one" disabled>Save these pages as one PDF…</button></div>
-        <div class="narrow"><button class="btn" id="sp-each" disabled>One file per page…</button></div>
+        <div class="narrow"><button class="btn primary" id="sp-one" disabled data-i18n="split.one">Save these pages as one PDF…</button></div>
+        <div class="narrow"><button class="btn" id="sp-each" disabled data-i18n="split.each">One file per page…</button></div>
       </div>
-      <p class="note">One file per page uses the pages typed above, or every page when the box is empty.</p>
+      <p class="note" data-i18n="split.note">One file per page uses the pages typed above, or every page when the box is empty.</p>
       <div id="sp-res" class="out"></div>
     </div>
   </section>
 
   <!-- ROTATE / DELETE -->
   <section id="rotate">
-    <h1>Rotate and delete</h1>
-    <p class="sub">Turn pages the right way up or remove pages, and save the result as a new PDF.<span dir="rtl" class="ar">دوّر الصفحات أو احذف صفحات واحفظ ملف جديد.</span></p>
+    <h1 data-i18n="rotate.title">Rotate and delete</h1>
+    <p class="sub" data-i18n="rotate.sub">Turn pages the right way up or remove pages, and save the result as a new PDF.</p>
     <div class="card" data-single="rotate"></div>
     <div class="card">
       <div class="row">
-        <div><label for="rt-pages">Rotate pages</label><input id="rt-pages" dir="auto" placeholder="for example 2, 4-6"></div>
-        <div class="narrow" style="min-width:200px"><label for="rt-angle">By</label>
-          <select id="rt-angle"><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° counter-clockwise</option></select></div>
+        <div><label for="rt-pages" data-i18n="rotate.pages">Rotate pages</label><input id="rt-pages" dir="auto" data-i18n-ph="rotate.pages.ph"></div>
+        <div class="narrow" style="min-width:200px"><label for="rt-angle" data-i18n="rotate.by">By</label>
+          <select id="rt-angle"><option value="90" data-i18n="angle.90">90° clockwise</option><option value="180" data-i18n="angle.180">180°</option><option value="270" data-i18n="angle.270">90° counter-clockwise</option></select></div>
       </div>
       <div id="rt-check" class="hint"></div>
-      <label for="rt-del">Delete pages</label><input id="rt-del" dir="auto" placeholder="for example 1, 10-">
+      <label for="rt-del" data-i18n="rotate.del">Delete pages</label><input id="rt-del" dir="auto" data-i18n-ph="rotate.del.ph">
       <div id="rt-dcheck" class="hint"></div>
-      <div class="browser-only"><label for="rt-out">Save as (optional)</label><input id="rt-out" dir="auto"></div>
-      <div style="margin-top:12px"><button class="btn primary" id="rt-go" disabled>Save as a new PDF…</button></div>
+      <div class="browser-only"><label for="rt-out" data-i18n="common.saveas">Save as (optional)</label><input id="rt-out" dir="auto"></div>
+      <div style="margin-top:12px"><button class="btn primary" id="rt-go" disabled data-i18n="rotate.go">Save as a new PDF…</button></div>
       <div id="rt-res" class="out"></div>
     </div>
   </section>
 
   <!-- INFO / CLEAN -->
   <section id="info">
-    <h1>Info and clean</h1>
-    <p class="sub">See what a PDF says about itself, and save a copy without its metadata.<span dir="rtl" class="ar">شوف معلومات الملف المخفية واحفظ نسخة بدونها.</span></p>
+    <h1 data-i18n="info.title">Info and clean</h1>
+    <p class="sub" data-i18n="info.sub">See what a PDF says about itself, and save a copy without its metadata.</p>
     <div class="card" data-single="info"></div>
-    <div class="card" id="in-out"><span class="muted">Choose a PDF to see its details.</span></div>
+    <div class="card" id="in-out"></div>
     <div class="card">
-      <h2>Save a copy without metadata</h2>
-      <p class="note" style="margin-top:0">Removes the document information (title, author, software, dates, custom fields) and the XMP metadata.
-        It does not change the pages: text, images, comments, form fields and attachments stay as they are.</p>
-      <div class="browser-only"><label for="in-cout">Save as (optional)</label><input id="in-cout" dir="auto"></div>
-      <div style="margin-top:10px"><button class="btn primary" id="in-clean" disabled>Save a clean copy…</button></div>
+      <h2 data-i18n="clean.title">Save a copy without metadata</h2>
+      <p class="note" style="margin-top:0" data-i18n="clean.note">Removes the document information and the XMP metadata.</p>
+      <div class="browser-only"><label for="in-cout" data-i18n="common.saveas">Save as (optional)</label><input id="in-cout" dir="auto"></div>
+      <div style="margin-top:10px"><button class="btn primary" id="in-clean" disabled data-i18n="clean.go">Save a clean copy…</button></div>
       <div id="in-res" class="out"></div>
     </div>
   </section>
@@ -176,9 +199,274 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const inWindow = () => !!(window.pywebview && window.pywebview.api);
-const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
-const kb = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`;
+const remember = (k, v) => { try { localStorage.setItem("leafpress." + k, v); } catch (_) {} };
+const recall = k => { try { return localStorage.getItem("leafpress." + k); } catch (_) { return null; } };
 
+// -- language ------------------------------------------------------------
+// Everything shown is built from these two dictionaries. Values are HTML
+// (trusted, written here); values that come from files or from Python go
+// through L() (escaped, kept left-to-right) or esc().
+let lang = "en";
+const N = n => Number(n).toLocaleString("en-US");                  // Western digits in both languages
+const L = s => `<bdi dir="ltr">${esc(s)}</bdi>`;                  // names, paths, page lists: left-to-right
+const AR_RULES = new Intl.PluralRules("ar");
+const UNITS = {
+  en: { page: ["page", "pages"], file: ["file", "files"], field: ["information field", "information fields"] },
+  ar: {
+    page:  { zero: "{n} صفحة", one: "صفحة واحدة", two: "صفحتين", few: "{n} صفحات", many: "{n} صفحة", other: "{n} صفحة" },
+    file:  { zero: "{n} ملف", one: "ملف واحد", two: "ملفين", few: "{n} ملفات", many: "{n} ملفًا", other: "{n} ملف" },
+    field: { zero: "{n} حقل", one: "حقل معلومات واحد", two: "حقلَي معلومات", few: "{n} حقول معلومات", many: "{n} حقلًا", other: "{n} حقل" },
+  },
+};
+function P(unit, n) {
+  if (lang === "ar") return UNITS.ar[unit][AR_RULES.select(n)].replace("{n}", N(n));
+  const [one, more] = UNITS.en[unit];
+  return `${N(n)} ${n === 1 ? one : more}`;
+}
+const kb = n => n < 1024 * 1024 ? `${N(Math.max(1, Math.round(n / 1024)))} ${t("unit.kb")}` : `${(n / 1048576).toFixed(1)} ${t("unit.mb")}`;
+
+const I18N = {
+en: {
+  "nav.merge": "Merge", "nav.split": "Split / extract", "nav.rotate": "Rotate and delete", "nav.info": "Info and clean",
+  "foot.offline": "Works offline. Your PDFs never leave this computer.",
+  "browser.note": "Running in the browser: there is no file dialog here, so type or paste full file paths. New files are saved next to the original unless you type another place.",
+  "unit.kb": "KB", "unit.mb": "MB", "unit.mm": "mm",
+  "common.saveas": "Save as (optional)", "common.choose": "Choose a PDF…", "common.fullpath": "Full path of the PDF file",
+  "common.open": "Open", "common.or": "or", "common.saved": "Saved.", "common.none": "None.",
+  "common.nopw": "The new file has no password: anyone who gets it can open it.",
+  "common.startfail": "Could not start:",
+  "file.pw": "opened with password", "file.enc": "encrypted, no password needed",
+  "file.up": "Move up", "file.down": "Move down", "file.remove": "Remove from the list",
+  "lock.ask": "This PDF is protected by a password. Type its password to open it.",
+  "lock.wrong": "That password is not correct. Try again.",
+  "lock.note": "The password is used only to open the file and is forgotten when you close leafpress. leafpress never tries to guess passwords.",
+  "lock.label": p => `Password for ${p.name}`,
+  "merge.title": "Merge", "merge.sub": "Join several PDFs into one new file, in the order you choose.",
+  "merge.add": "Add PDF files…", "merge.paths": "Full paths of PDF files, one per line", "merge.add2": "Add these files",
+  "merge.saveas": "Save as (optional; empty = next to the first file)", "merge.go": "Merge into one PDF…",
+  "merge.none": "No files yet.", "merge.working": "Merging…",
+  "merge.total": p => `${P("file", p.files)}, ${P("page", p.pages)} in all`,
+  "merge.notyet": p => ` (${N(p.n)} not opened yet)`,
+  "merge.done": p => `${P("file", p.files)} merged into ${P("page", p.pages)} (${p.size}):`,
+  "split.title": "Split / extract", "split.sub": "Save some pages as a new PDF, or every page as its own file.",
+  "split.pages": `Pages, for example <code dir="ltr">1-3, 5, 8-</code> (<bdi dir="ltr">8-</bdi> means 8 to the end)`,
+  "split.folder": "Folder for one file per page (optional; empty = a new folder next to the file)",
+  "split.one": "Save these pages as one PDF…", "split.each": "One file per page…",
+  "split.note": "One file per page uses the pages typed above, or every page when the box is empty.",
+  "split.has": p => `The file has ${P("page", p.pages)}.`,
+  "split.working": "Writing files…",
+  "split.doneone": p => `${P("page", p.pages)} (${p.sel}) saved as one PDF:`,
+  "split.doneeach": p => `${P("file", p.files)} (${p.range}) written to ${p.created ? "a new folder" : "the folder"}:`,
+  "ranges.ok": p => `${P("page", p.count)}: ${p.pages}`,
+  "rotate.title": "Rotate and delete", "rotate.sub": "Turn pages the right way up or remove pages, and save the result as a new PDF.",
+  "rotate.pages": "Rotate pages", "rotate.pages.ph": "for example 2, 4-6", "rotate.by": "By",
+  "angle.90": "90° clockwise", "angle.180": "180°", "angle.270": "90° counter-clockwise",
+  "rotate.del": "Delete pages", "rotate.del.ph": "for example 1, 10-", "rotate.go": "Save as a new PDF…",
+  "rotate.rotated": p => `rotated ${p.pages}`, "rotate.deleted": p => `deleted ${p.pages}`,
+  "rotate.done": p => `${p.parts}. The new file has ${P("page", p.pages)}:`,
+  "info.title": "Info and clean", "info.sub": "See what a PDF says about itself, and save a copy without its metadata.",
+  "info.choose": "Choose a PDF to see its details.",
+  "info.pages": "Pages", "info.size": "Page size", "info.enc": "Encrypted", "info.bytes": "File size", "info.version": "PDF version",
+  "info.unknown": "unknown", "info.no": "No",
+  "info.encpw": "Yes, opened with your password",
+  "info.encopen": "Yes, but it opens without a password (it may restrict printing or copying)",
+  "info.sizemore": p => `× ${N(p.count)}, first on page ${N(p.first)}`,
+  "info.docinfo": "Document information", "info.xmp": "XMP metadata", "info.xmpempty": "Present (no common fields).",
+  "orient.portrait": "portrait", "orient.landscape": "landscape",
+  "clean.title": "Save a copy without metadata",
+  "clean.note": "Removes the document information (title, author, software, dates, custom fields) and the XMP metadata. It does not change the pages: text, images, comments, form fields and attachments stay as they are.",
+  "clean.go": "Save a clean copy…",
+  "clean.removed": p => `Removed ${P("field", p.n)}`, "clean.nothing": "No document information to remove",
+  "clean.xmp": " and the XMP metadata", "clean.verified": "; checked: the copy has none left",
+  "upd.check": "Check for updates", "upd.checking": "Checking…",
+  "upd.current": p => `You have the latest version (${p.v}).`,
+  "upd.newer": p => `Version ${p.v} is available.`, "upd.open": "Open the download page",
+  "upd.offline": "Could not check: no connection to GitHub.",
+  "upd.rate_limited": "Could not check: GitHub asks to try again later.",
+  "upd.failed": "Could not check for updates.",
+  // errors from Python, by code
+  "err.ranges_empty": `Type the pages, for example <bdi dir="ltr">1-3, 5, 8-</bdi>`,
+  "err.ranges_too_long": "The list of pages is too long",
+  "err.no_pages": "The file has no pages",
+  "err.ranges_empty_item": "There is an empty item between commas",
+  "err.ranges_bad_item": p => `“${p.item}” is not a page number or a range like <bdi dir="ltr">2-5</bdi>`,
+  "err.ranges_from_one": "Pages are numbered from 1",
+  "err.ranges_past_end": p => `Page ${N(p.page)} is past the end: the file has ${P("page", p.count)}`,
+  "err.ranges_backwards": p => `“${p.item}” runs backwards; write ${p.fixed}`,
+  "err.ranges_too_many": p => `At most ${P("page", p.max)} at a time`,
+  "err.no_file": "Choose a PDF file first",
+  "err.not_found": p => `File not found: ${p.path}`,
+  "err.is_folder": p => `This is a folder, not a PDF file: ${p.path}`,
+  "err.too_large": p => `${p.name} is larger than 1 GB`,
+  "err.read_failed": p => `Could not read ${p.name}: ${p.detail}`,
+  "err.not_pdf": p => `${p.name} is not a PDF file`,
+  "err.needs_password": p => `${p.name} is protected by a password. Type the password to open it.`,
+  "err.wrong_password": p => `The password for ${p.name} is not correct`,
+  "err.unsupported_encryption": p => `${p.name} uses an encryption this build cannot open`,
+  "err.unreadable": p => `${p.name} could not be read as a PDF (${p.detail})`,
+  "err.folder_missing": p => `The folder does not exist: ${p.folder}`,
+  "err.out_is_folder": p => `This is a folder: ${p.path}`,
+  "err.out_is_input": "The new file cannot replace one of the files it is made from; choose another name",
+  "err.exists": p => `A file with this name already exists: ${p.path}`,
+  "err.save_failed": p => `Could not save ${p.path}: ${p.detail}`,
+  "err.merge_two": "Choose at least two PDF files to merge",
+  "err.too_many_files": p => `At most ${P("file", p.max)} at a time`,
+  "err.bad_list": "The list of files is not valid",
+  "err.merge_too_many_pages": p => `The result would have ${P("page", p.total)}; the limit is ${N(p.max)}`,
+  "err.split_too_many": p => `At most ${P("file", p.max)} at a time`,
+  "err.split_exists": p => `Files with these names already exist in that folder (${N(p.count)}), for example ${p.name}; choose another folder`,
+  "err.mkdir_failed": p => `Could not create the folder ${p.folder}: ${p.detail}`,
+  "err.nothing_to_do": "Type the pages to rotate or to delete",
+  "err.bad_angle": "Rotate by 90, 180 or 270 degrees",
+  "err.delete_all": "This would delete every page; a PDF needs at least one",
+  "err.bad_url": "Only the leafpress release page on GitHub can be opened here",
+  "err.http": p => `The app answered ${N(p.status)}`,
+  "err.internal": p => `Something went wrong inside leafpress${p.detail ? ": " + p.detail : ""}`,
+},
+ar: {
+  "nav.merge": "دمج", "nav.split": "تقسيم واستخراج", "nav.rotate": "تدوير وحذف", "nav.info": "معلومات وتنظيف",
+  "foot.offline": "يعمل دون إنترنت. لا تغادر ملفاتك هذا الجهاز.",
+  "browser.note": "يعمل البرنامج الآن في المتصفح، ولا توجد هنا نافذة لاختيار الملفات: اكتب المسار الكامل لكل ملف أو الصقه. تُحفظ الملفات الجديدة بجانب الملف الأصلي ما لم تكتب مكانًا آخر.",
+  "unit.kb": "كيلوبايت", "unit.mb": "ميغابايت", "unit.mm": "مم",
+  "common.saveas": "حفظ باسم (اختياري)", "common.choose": "اختر ملف PDF…", "common.fullpath": "المسار الكامل لملف PDF",
+  "common.open": "فتح", "common.or": "أو", "common.saved": "تم الحفظ.", "common.none": "لا يوجد.",
+  "common.nopw": "الملف الجديد بلا كلمة مرور: يستطيع فتحه أي شخص يحصل عليه.",
+  "common.startfail": "تعذّر بدء التشغيل:",
+  "file.pw": "فُتح بكلمة مرور", "file.enc": "مشفّر، ولا يحتاج كلمة مرور",
+  "file.up": "تحريك للأعلى", "file.down": "تحريك للأسفل", "file.remove": "إزالة من القائمة",
+  "lock.ask": "هذا الملف محمي بكلمة مرور. اكتب كلمة المرور لفتحه.",
+  "lock.wrong": "كلمة المرور غير صحيحة. حاول مرة أخرى.",
+  "lock.note": "تُستخدم كلمة المرور لفتح الملف فقط، وتُنسى عند إغلاق leafpress. لا يحاول البرنامج تخمين كلمات المرور أبدًا.",
+  "lock.label": p => `كلمة مرور ${p.name}`,
+  "merge.title": "دمج ملفات PDF", "merge.sub": "اجمع عدة ملفات PDF في ملف جديد واحد، بالترتيب الذي تختاره.",
+  "merge.add": "إضافة ملفات PDF…", "merge.paths": "المسارات الكاملة لملفات PDF، مسار في كل سطر", "merge.add2": "أضف هذه الملفات",
+  "merge.saveas": "حفظ باسم (اختياري؛ إذا تُرك فارغًا يُحفظ بجانب الملف الأول)", "merge.go": "ادمجها في ملف PDF واحد…",
+  "merge.none": "لم تُضف أي ملفات بعد.", "merge.working": "جارٍ الدمج…",
+  "merge.total": p => `${P("file", p.files)}، ${P("page", p.pages)} في المجموع`,
+  "merge.notyet": p => ` (لم يُفتح منها ${N(p.n)} بعد)`,
+  "merge.done": p => `تم دمج ${P("file", p.files)} في ملف من ${P("page", p.pages)} (${p.size}):`,
+  "split.title": "تقسيم واستخراج", "split.sub": "احفظ صفحات مختارة في ملف PDF جديد، أو احفظ كل صفحة في ملف مستقل.",
+  "split.pages": `الصفحات، مثلًا <code dir="ltr">1-3, 5, 8-</code> (<bdi dir="ltr">8-</bdi> تعني من الصفحة 8 حتى النهاية)`,
+  "split.folder": "مجلد ملفات الصفحات (اختياري؛ إذا تُرك فارغًا يُنشأ مجلد جديد بجانب الملف)",
+  "split.one": "احفظ هذه الصفحات في ملف PDF واحد…", "split.each": "ملف لكل صفحة…",
+  "split.note": "خيار «ملف لكل صفحة» يستخدم الصفحات المكتوبة أعلاه، أو كل الصفحات إذا كان الحقل فارغًا.",
+  "split.has": p => `يحتوي الملف على ${P("page", p.pages)}.`,
+  "split.working": "جارٍ كتابة الملفات…",
+  "split.doneone": p => `تم حفظ ${P("page", p.pages)} (${p.sel}) في ملف PDF واحد:`,
+  "split.doneeach": p => `تمت كتابة ${P("file", p.files)} (${p.range}) في ${p.created ? "مجلد جديد" : "المجلد"}:`,
+  "ranges.ok": p => `${P("page", p.count)}: ${p.pages}`,
+  "rotate.title": "تدوير الصفحات وحذفها", "rotate.sub": "صحّح اتجاه الصفحات أو احذف بعضها، واحفظ النتيجة في ملف PDF جديد.",
+  "rotate.pages": "الصفحات المراد تدويرها", "rotate.pages.ph": "مثلًا 2, 4-6", "rotate.by": "بزاوية",
+  "angle.90": "90° مع عقارب الساعة", "angle.180": "180°", "angle.270": "90° عكس عقارب الساعة",
+  "rotate.del": "الصفحات المراد حذفها", "rotate.del.ph": "مثلًا 1, 10-", "rotate.go": "احفظ في ملف PDF جديد…",
+  "rotate.rotated": p => `تم تدوير ${p.pages}`, "rotate.deleted": p => `تم حذف ${p.pages}`,
+  "rotate.done": p => `${p.parts}. يحتوي الملف الجديد على ${P("page", p.pages)}:`,
+  "info.title": "المعلومات والتنظيف", "info.sub": "اطّلع على المعلومات المخزّنة داخل ملف PDF، واحفظ نسخة خالية منها.",
+  "info.choose": "اختر ملف PDF لعرض تفاصيله.",
+  "info.pages": "عدد الصفحات", "info.size": "حجم الصفحة", "info.enc": "مشفّر", "info.bytes": "حجم الملف", "info.version": "إصدار PDF",
+  "info.unknown": "غير معروف", "info.no": "لا",
+  "info.encpw": "نعم، وفُتح بكلمة المرور التي أدخلتها",
+  "info.encopen": "نعم، لكنه يُفتح دون كلمة مرور (قد يمنع الطباعة أو النسخ)",
+  "info.sizemore": p => `× ${N(p.count)}، أولها الصفحة ${N(p.first)}`,
+  "info.docinfo": "معلومات المستند", "info.xmp": "بيانات XMP الوصفية", "info.xmpempty": "موجودة (دون حقول شائعة).",
+  "orient.portrait": "طولي", "orient.landscape": "عرضي",
+  "clean.title": "حفظ نسخة دون بيانات وصفية",
+  "clean.note": "تُزال معلومات المستند (العنوان والمؤلف والبرنامج والتواريخ والحقول المخصّصة) وبيانات XMP الوصفية. لا تتغيّر الصفحات: يبقى النص والصور والتعليقات وحقول النماذج والمرفقات كما هي.",
+  "clean.go": "احفظ نسخة نظيفة…",
+  "clean.removed": p => `تمت إزالة ${P("field", p.n)}`, "clean.nothing": "لا توجد معلومات مستند لإزالتها",
+  "clean.xmp": " وبيانات XMP الوصفية", "clean.verified": "، وتم التحقق: لم يبقَ منها شيء في النسخة",
+  "upd.check": "التحقق من وجود تحديث", "upd.checking": "جارٍ التحقق…",
+  "upd.current": p => `لديك أحدث إصدار (${p.v}).`,
+  "upd.newer": p => `الإصدار ${p.v} متاح.`, "upd.open": "افتح صفحة التنزيل",
+  "upd.offline": "تعذّر التحقق: لا يوجد اتصال بـ GitHub.",
+  "upd.rate_limited": "تعذّر التحقق: يطلب GitHub المحاولة لاحقًا.",
+  "upd.failed": "تعذّر التحقق من وجود تحديث.",
+  "err.ranges_empty": `اكتب أرقام الصفحات، مثلًا <bdi dir="ltr">1-3, 5, 8-</bdi>`,
+  "err.ranges_too_long": "قائمة الصفحات طويلة جدًا",
+  "err.no_pages": "لا يحتوي الملف على صفحات",
+  "err.ranges_empty_item": "يوجد عنصر فارغ بين فاصلتين",
+  "err.ranges_bad_item": p => `«${p.item}» ليس رقم صفحة ولا نطاقًا مثل <bdi dir="ltr">2-5</bdi>`,
+  "err.ranges_from_one": "ترقيم الصفحات يبدأ من 1",
+  "err.ranges_past_end": p => `الصفحة ${N(p.page)} غير موجودة: يحتوي الملف على ${P("page", p.count)}`,
+  "err.ranges_backwards": p => `النطاق «${p.item}» معكوس؛ اكتب ${p.fixed}`,
+  "err.ranges_too_many": p => `الحد الأقصى ${P("page", p.max)} في المرة الواحدة`,
+  "err.no_file": "اختر ملف PDF أولًا",
+  "err.not_found": p => `الملف غير موجود: ${p.path}`,
+  "err.is_folder": p => `هذا مجلد وليس ملف PDF: ${p.path}`,
+  "err.too_large": p => `حجم ${p.name} أكبر من 1 غيغابايت`,
+  "err.read_failed": p => `تعذّرت قراءة ${p.name}: ${p.detail}`,
+  "err.not_pdf": p => `${p.name} ليس ملف PDF`,
+  "err.needs_password": p => `الملف ${p.name} محمي بكلمة مرور. اكتب كلمة المرور لفتحه.`,
+  "err.wrong_password": p => `كلمة مرور ${p.name} غير صحيحة`,
+  "err.unsupported_encryption": p => `يستخدم ${p.name} تشفيرًا لا يستطيع هذا الإصدار فتحه`,
+  "err.unreadable": p => `تعذّرت قراءة ${p.name} كملف PDF (${p.detail})`,
+  "err.folder_missing": p => `المجلد غير موجود: ${p.folder}`,
+  "err.out_is_folder": p => `هذا مجلد: ${p.path}`,
+  "err.out_is_input": "لا يمكن أن يحلّ الملف الجديد محلّ أحد الملفات التي يُصنع منها؛ اختر اسمًا آخر",
+  "err.exists": p => `يوجد ملف بهذا الاسم من قبل: ${p.path}`,
+  "err.save_failed": p => `تعذّر حفظ ${p.path}: ${p.detail}`,
+  "err.merge_two": "اختر ملفَّي PDF على الأقل للدمج",
+  "err.too_many_files": p => `الحد الأقصى ${P("file", p.max)} في المرة الواحدة`,
+  "err.bad_list": "قائمة الملفات غير صالحة",
+  "err.merge_too_many_pages": p => `ستحتوي النتيجة على ${P("page", p.total)}؛ والحد الأقصى ${N(p.max)}`,
+  "err.split_too_many": p => `الحد الأقصى ${P("file", p.max)} في المرة الواحدة`,
+  "err.split_exists": p => `توجد في ذلك المجلد ملفات بهذه الأسماء (${N(p.count)})، مثل ${p.name}؛ اختر مجلدًا آخر`,
+  "err.mkdir_failed": p => `تعذّر إنشاء المجلد ${p.folder}: ${p.detail}`,
+  "err.nothing_to_do": "اكتب الصفحات المراد تدويرها أو حذفها",
+  "err.bad_angle": "التدوير بزاوية 90 أو 180 أو 270 درجة فقط",
+  "err.delete_all": "هذا سيحذف كل الصفحات، ولا بد أن يبقى في ملف PDF صفحة واحدة على الأقل",
+  "err.bad_url": "لا يمكن أن يُفتح هنا إلا صفحة إصدارات leafpress على GitHub",
+  "err.http": p => `ردّ البرنامج بالرمز ${N(p.status)}`,
+  "err.internal": p => `حدث خطأ غير متوقع داخل leafpress${p.detail ? ": " + p.detail : ""}`,
+},
+};
+// labels that come from Python in English
+const META_AR = { "Title": "العنوان", "Author": "المؤلف", "Subject": "الموضوع", "Keywords": "الكلمات المفتاحية",
+  "Creator (made with)": "البرنامج المُنشئ", "Producer (converted with)": "برنامج التحويل", "Created": "تاريخ الإنشاء",
+  "Modified": "تاريخ التعديل" };
+const XMP_AR = { "Title": "العنوان", "Creator": "المؤلف", "Creator tool": "أداة الإنشاء", "Producer": "برنامج التحويل",
+  "Created": "تاريخ الإنشاء", "Modified": "تاريخ التعديل" };
+const metaLabel = (k, map) => lang === "ar" && map[k] ? map[k] : esc(k);
+
+function t(key, p = {}) {
+  let v = I18N[lang][key];
+  if (v === undefined) v = I18N.en[key];
+  if (v === undefined) return esc(key);
+  return typeof v === "function" ? v(p) : v;
+}
+// An error from Python (or from the bridge) as HTML in the current language.
+function errText(err) {
+  const out = err && err.out;
+  if (out && out.code && I18N.en["err." + out.code] !== undefined) {
+    const p = {};
+    for (const [k, v] of Object.entries(out.params || {})) p[k] = typeof v === "number" ? v : L(v);
+    return t("err." + out.code, p);
+  }
+  return esc(err && err.message || err);
+}
+
+// Dynamic text is kept as a function, so switching language redraws it.
+const outs = {};
+function setOut(id, fn) { outs[id] = fn; $(id).innerHTML = fn ? fn() : ""; }
+
+function applyLang(next) {
+  lang = next === "ar" ? "ar" : "en";
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.innerHTML = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll(".langs button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+  document.querySelectorAll("[data-pick]").forEach(b => b.innerHTML = t("common.choose"));
+  document.querySelectorAll("[data-fullpath]").forEach(b => b.innerHTML = t("common.fullpath"));
+  document.querySelectorAll("[data-open]").forEach(b => b.innerHTML = t("common.open"));
+  document.querySelectorAll("[data-path]").forEach(b => b.placeholder = `C:\\Users\\…\\file.pdf  ${t("common.or")}  /Users/…/file.pdf`);
+  Object.keys(renders).forEach(s => { try { renders[s](true); } catch (_) {} });
+  Object.entries(outs).forEach(([id, fn]) => { $(id).innerHTML = fn ? fn() : ""; });
+}
+function setLang(next) { remember("lang", next); applyLang(next); }
+document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+
+// -- calls ---------------------------------------------------------------
 class CallError extends Error { constructor(out) { super(out.error); this.out = out; } }
 
 async function call(name, ...args) {
@@ -187,7 +475,7 @@ async function call(name, ...args) {
   else {
     const res = await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json", "X-Leafpress-Token": TOKEN },
                                       body: JSON.stringify({ name, args }) });
-    if (!res.ok) throw new Error(`the app answered ${res.status}`);
+    if (!res.ok) throw new CallError({ error: `the app answered ${res.status}`, code: "http", params: { status: res.status } });
     out = await res.json();
   }
   if (out.error) throw new CallError(out);
@@ -197,7 +485,7 @@ async function call(name, ...args) {
 // -- files, dialogs and passwords -----------------------------------------
 const passwords = {};   // path -> password, in memory only for this window
 let nextId = 1;
-const entries = {};     // id -> {id, path, screen, info, lock, wrong, error}
+const entries = {};     // id -> {id, path, screen, info, lock, wrong, err}
 
 async function pickPdfs(multiple) {
   const r = await window.pywebview.api.pick_pdfs(multiple);
@@ -219,17 +507,17 @@ async function chooseOut(path, tag, manualId) {
 }
 
 function newEntry(path, screen) {
-  const e = { id: nextId++, path, screen, info: null, lock: false, wrong: false, error: "" };
+  const e = { id: nextId++, path, screen, info: null, lock: false, wrong: false, err: null };
   entries[e.id] = e;
   return e;
 }
 async function load(e) {
-  e.error = ""; e.lock = false; e.wrong = false;
+  e.err = null; e.lock = false; e.wrong = false;
   try { e.info = await call("inspect", e.path, passwords[e.path] || ""); e.path = e.info.path; }
   catch (err) {
     e.info = null;
     if (err.out && err.out.needs_password) { e.lock = true; e.wrong = !!err.out.wrong_password; }
-    else e.error = err.message;
+    else e.err = err;
   }
 }
 const ready = e => !!(e && e.info);
@@ -237,20 +525,20 @@ const pw = e => passwords[e.path] || "";
 
 function fileHtml(e, tools = "", num = "") {
   const name = e.info ? e.info.name : e.path.split(/[\\/]/).pop();
-  let what = `<b dir="auto">${esc(name)}</b>`;
+  let what = `<b>${L(name)}</b>`;
   if (e.info) {
-    what += `<span class="tag">${plural(e.info.pages, "page")}</span><span class="tag">${kb(e.info.bytes)}</span>`;
-    if (e.info.protected) what += `<span class="tag">opened with password</span>`;
-    else if (e.info.encrypted) what += `<span class="tag">encrypted, no password needed</span>`;
+    what += `<span class="tag">${P("page", e.info.pages)}</span><span class="tag">${kb(e.info.bytes)}</span>`;
+    if (e.info.protected) what += `<span class="tag">${t("file.pw")}</span>`;
+    else if (e.info.encrypted) what += `<span class="tag">${t("file.enc")}</span>`;
   }
-  what += `<small dir="auto">${esc(e.info ? e.info.folder : e.path)}</small>`;
+  what += `<small>${L(e.info ? e.info.folder : e.path)}</small>`;
   let lock = "";
   if (e.lock) lock = `<div class="lock">
-      <div class="${e.wrong ? "bad" : "warn"}">${e.wrong ? "That password is not correct. Try again." : "This PDF is protected by a password. Type its password to open it."}</div>
-      <div class="row"><div><input type="password" data-pwfor="${e.id}" autocomplete="off" dir="auto" aria-label="Password for ${esc(name)}"></div>
-        <div class="narrow"><button class="btn" data-unlock="${e.id}">Open</button></div></div>
-      <div class="note" style="margin-top:6px">The password is used only to open the file and is forgotten when you close leafpress. leafpress never tries to guess passwords.</div></div>`;
-  const err = e.error ? `<div class="err" style="width:100%">${esc(e.error)}</div>` : "";
+      <div class="${e.wrong ? "bad" : "warn"}">${e.wrong ? t("lock.wrong") : t("lock.ask")}</div>
+      <div class="row"><div><input type="password" data-pwfor="${e.id}" autocomplete="off" dir="auto" aria-label="${esc(t("lock.label", { name }).replace(/<[^>]*>/g, ""))}"></div>
+        <div class="narrow"><button class="btn" data-unlock="${e.id}">${t("common.open")}</button></div></div>
+      <div class="note" style="margin-top:6px">${t("lock.note")}</div></div>`;
+  const err = e.err ? `<div class="err" style="width:100%">${errText(e.err)}</div>` : "";
   return `<div class="file">${num ? `<span class="num">${num}</span>` : ""}<div class="what">${what}</div>${tools ? `<div class="tools">${tools}</div>` : ""}${lock}${err}</div>`;
 }
 
@@ -270,21 +558,20 @@ document.addEventListener("keydown", ev => {
 });
 
 function doneHtml(r, what) {
-  let h = `<div class="done"><span class="ok">Saved.</span> ${what}<br><span dir="auto">${esc(r.path || r.folder)}</span></div>`;
-  if (r.password_removed) h += `<div class="warn" style="margin-top:8px">The new file has no password: anyone who gets it can open it.</div>`;
+  let h = `<div class="done"><span class="ok">${t("common.saved")}</span> ${what}<br>${L(r.path || r.folder)}</div>`;
+  if (r.password_removed) h += `<div class="warn" style="margin-top:8px">${t("common.nopw")}</div>`;
   return h;
 }
-const errHtml = e => `<div class="err">${esc(e.message)}</div>`;
+const errHtml = e => `<div class="err">${errText(e)}</div>`;
+const busy = key => `<span class="muted">${t(key)}</span>`;
 
 // -- tabs ----------------------------------------------------------------
-const remember = (k, v) => { try { localStorage.setItem("leafpress." + k, v); } catch (_) {} };
-const recall = k => { try { return localStorage.getItem("leafpress." + k); } catch (_) { return null; } };
 function show(tab) {
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll("nav button[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === tab));
   remember("tab", tab);
 }
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
+document.querySelectorAll("nav button[data-tab]").forEach(b => b.onclick = () => show(b.dataset.tab));
 
 const renders = {};
 const render = screen => renders[screen]();
@@ -293,14 +580,14 @@ const render = screen => renders[screen]();
 let mergeList = [];
 renders.merge = () => {
   $("mg-list").innerHTML = mergeList.length ? mergeList.map((e, i) => fileHtml(e,
-      `<button class="btn small" data-mg="up" data-i="${i}" ${i === 0 ? "disabled" : ""} title="Move up" aria-label="Move up">↑</button>
-       <button class="btn small" data-mg="down" data-i="${i}" ${i === mergeList.length - 1 ? "disabled" : ""} title="Move down" aria-label="Move down">↓</button>
-       <button class="btn small" data-mg="remove" data-i="${i}" title="Remove from the list" aria-label="Remove">✕</button>`, i + 1)).join("")
-    : `<div class="muted">No files yet.</div>`;
+      `<button class="btn small" data-mg="up" data-i="${i}" ${i === 0 ? "disabled" : ""} title="${t("file.up")}" aria-label="${t("file.up")}">↑</button>
+       <button class="btn small" data-mg="down" data-i="${i}" ${i === mergeList.length - 1 ? "disabled" : ""} title="${t("file.down")}" aria-label="${t("file.down")}">↓</button>
+       <button class="btn small" data-mg="remove" data-i="${i}" title="${t("file.remove")}" aria-label="${t("file.remove")}">✕</button>`, i + 1)).join("")
+    : `<div class="muted">${t("merge.none")}</div>`;
   const ok = mergeList.filter(ready);
   const pages = ok.reduce((n, e) => n + e.info.pages, 0);
-  $("mg-total").textContent = mergeList.length ? `${plural(mergeList.length, "file")}, ${plural(pages, "page")} in all` +
-    (ok.length < mergeList.length ? ` (${mergeList.length - ok.length} not opened yet)` : "") : "";
+  $("mg-total").innerHTML = mergeList.length ? t("merge.total", { files: mergeList.length, pages }) +
+    (ok.length < mergeList.length ? t("merge.notyet", { n: mergeList.length - ok.length }) : "") : "";
   $("mg-go").disabled = mergeList.length < 2 || ok.length < mergeList.length;
 };
 async function addMerge(paths) {
@@ -309,7 +596,7 @@ async function addMerge(paths) {
     mergeList.push(e);
     await load(e);
   }
-  $("mg-res").innerHTML = "";
+  setOut("mg-res", null);
   render("merge");
 }
 $("mg-add").onclick = async () => addMerge(await pickPdfs(true));
@@ -330,21 +617,21 @@ $("mg-list").addEventListener("click", ev => {
 $("mg-go").onclick = async () => {
   const out = await chooseOut(mergeList[0].path, "merged", "mg-out");
   if (!out) return;
-  $("mg-res").innerHTML = `<span class="muted">Merging…</span>`;
+  setOut("mg-res", () => busy("merge.working"));
   try {
     const r = await call("merge", mergeList.map(e => [e.path, pw(e)]), out.path, out.overwrite);
-    $("mg-res").innerHTML = doneHtml(r, `${plural(r.files, "file")} merged into ${plural(r.pages, "page")} (${kb(r.bytes)}):`);
-  } catch (e) { $("mg-res").innerHTML = errHtml(e); }
+    setOut("mg-res", () => doneHtml(r, t("merge.done", { files: r.files, pages: r.pages, size: kb(r.bytes) })));
+  } catch (e) { setOut("mg-res", () => errHtml(e)); }
 };
 
 // -- single-file screens -------------------------------------------------
 const single = {};   // screen -> entry
 function singlePicker(screen, onChange) {
   const box = document.querySelector(`[data-single="${screen}"]`);
-  box.innerHTML = `<div class="window-only"><button class="btn" data-pick>Choose a PDF…</button></div>
-    <div class="browser-only"><label>Full path of the PDF file</label>
-      <div class="row"><div><input data-path dir="auto" placeholder="C:\\Users\\…\\file.pdf  or  /Users/…/file.pdf"></div>
-      <div class="narrow"><button class="btn" data-open>Open</button></div></div></div>
+  box.innerHTML = `<div class="window-only"><button class="btn" data-pick></button></div>
+    <div class="browser-only"><label data-fullpath></label>
+      <div class="row"><div><input data-path dir="auto"></div>
+      <div class="narrow"><button class="btn" data-open></button></div></div></div>
     <div class="files" data-file></div>`;
   const take = async path => {
     if (!path) return;
@@ -356,33 +643,35 @@ function singlePicker(screen, onChange) {
   box.querySelector("[data-pick]").onclick = async () => take((await pickPdfs(false))[0]);
   box.querySelector("[data-open]").onclick = () => take(box.querySelector("[data-path]").value.trim().replace(/^"|"$/g, ""));
   box.querySelector("[data-path]").onkeydown = ev => { if (ev.key === "Enter") box.querySelector("[data-open]").click(); };
-  renders[screen] = () => {
+  // relang = true when only the language changed: redraw, do not reload or clear results
+  renders[screen] = (relang = false) => {
     const e = single[screen];
     box.querySelector("[data-file]").innerHTML = e ? fileHtml(e) : "";
-    onChange(e);
+    if (!relang) onChange(e);
   };
 }
 
-async function checkRanges(inputId, hintId, e, emptyText = "") {
+async function checkRanges(inputId, hintId, e, emptyFn = null) {
   const text = $(inputId).value;
-  if (!text.trim()) { $(hintId).innerHTML = emptyText; return null; }
-  if (!ready(e)) { $(hintId).innerHTML = ""; return false; }
+  if (!text.trim()) { setOut(hintId, emptyFn); return null; }
+  if (!ready(e)) { setOut(hintId, null); return false; }
   try {
     const r = await call("check_ranges", text, e.info.pages);
-    $(hintId).innerHTML = `<span class="ok">${plural(r.count, "page")}: ${esc(r.pages)}</span>`;
+    setOut(hintId, () => `<span class="ok">${t("ranges.ok", { count: r.count, pages: L(r.pages) })}</span>`);
     return true;
-  } catch (err) { $(hintId).innerHTML = `<span class="bad">${esc(err.message)}</span>`; return false; }
+  } catch (err) { setOut(hintId, () => `<span class="bad">${errText(err)}</span>`); return false; }
 }
 
 // -- split ---------------------------------------------------------------
 let spValid = null;
 async function splitState() {
   const e = single.split;
-  spValid = await checkRanges("sp-ranges", "sp-check", e, ready(e) ? `<span class="muted">The file has ${plural(e.info.pages, "page")}.</span>` : "");
+  spValid = await checkRanges("sp-ranges", "sp-check", e,
+    ready(e) ? () => `<span class="muted">${t("split.has", { pages: e.info.pages })}</span>` : null);
   $("sp-one").disabled = !ready(e) || spValid !== true;
   $("sp-each").disabled = !ready(e) || spValid === false;
 }
-singlePicker("split", () => { $("sp-res").innerHTML = ""; splitState(); });
+singlePicker("split", () => { setOut("sp-res", null); splitState(); });
 $("sp-ranges").oninput = debounce(splitState);
 $("sp-one").onclick = async () => {
   const e = single.split;
@@ -390,8 +679,8 @@ $("sp-one").onclick = async () => {
   if (!out) return;
   try {
     const r = await call("extract", e.path, pw(e), $("sp-ranges").value, out.path, out.overwrite);
-    $("sp-res").innerHTML = doneHtml(r, `${plural(r.pages, "page")} (${esc(r.selected)}) saved as one PDF:`);
-  } catch (err) { $("sp-res").innerHTML = errHtml(err); }
+    setOut("sp-res", () => doneHtml(r, t("split.doneone", { pages: r.pages, sel: L(r.selected) })));
+  } catch (err) { setOut("sp-res", () => errHtml(err)); }
 };
 $("sp-each").onclick = async () => {
   const e = single.split;
@@ -401,11 +690,12 @@ $("sp-each").onclick = async () => {
     if (!r.result) return;
     folder = r.result;
   } else folder = $("sp-folder").value.trim();
-  $("sp-res").innerHTML = `<span class="muted">Writing files…</span>`;
+  setOut("sp-res", () => busy("split.working"));
   try {
     const r = await call("split_pages", e.path, pw(e), $("sp-ranges").value, folder);
-    $("sp-res").innerHTML = doneHtml(r, `${plural(r.files, "file")} (${esc(r.first)}${r.files > 1 ? " … " + esc(r.last) : ""}) written to ${r.created_folder ? "a new folder" : "the folder"}:`);
-  } catch (err) { $("sp-res").innerHTML = errHtml(err); }
+    const range = L(r.first) + (r.files > 1 ? " … " + L(r.last) : "");
+    setOut("sp-res", () => doneHtml(r, t("split.doneeach", { files: r.files, range, created: r.created_folder })));
+  } catch (err) { setOut("sp-res", () => errHtml(err)); }
 };
 
 // -- rotate / delete -----------------------------------------------------
@@ -415,7 +705,7 @@ async function rotateState() {
   const d = await checkRanges("rt-del", "rt-dcheck", e);
   $("rt-go").disabled = !ready(e) || a === false || d === false || (a === null && d === null);
 }
-singlePicker("rotate", () => { $("rt-res").innerHTML = ""; rotateState(); });
+singlePicker("rotate", () => { setOut("rt-res", null); rotateState(); });
 $("rt-pages").oninput = $("rt-del").oninput = debounce(rotateState);
 $("rt-go").onclick = async () => {
   const e = single.rotate;
@@ -423,34 +713,46 @@ $("rt-go").onclick = async () => {
   if (!out) return;
   try {
     const r = await call("rotate_delete", e.path, pw(e), $("rt-pages").value, +$("rt-angle").value, $("rt-del").value, out.path, out.overwrite);
-    const parts = [r.rotated && `rotated ${esc(r.rotated)}`, r.deleted && `deleted ${esc(r.deleted)}`].filter(Boolean).join("; ");
-    $("rt-res").innerHTML = doneHtml(r, `${parts}. The new file has ${plural(r.pages, "page")}:`);
-  } catch (err) { $("rt-res").innerHTML = errHtml(err); }
+    setOut("rt-res", () => {
+      const parts = [r.rotated && t("rotate.rotated", { pages: L(r.rotated) }),
+                     r.deleted && t("rotate.deleted", { pages: L(r.deleted) })].filter(Boolean).join(lang === "ar" ? "؛ " : "; ");
+      return doneHtml(r, t("rotate.done", { parts, pages: r.pages }));
+    });
+  } catch (err) { setOut("rt-res", () => errHtml(err)); }
 };
 
 // -- info / clean --------------------------------------------------------
+function sizeLabel(s) {
+  if (s.w_mm === undefined) return L(s.size);
+  let h = `${L(`${N(s.w_mm)} × ${N(s.h_mm)}`)} ${t("unit.mm")}`;
+  if (s.paper) h += ` (${L(s.paper)} ${t("orient." + s.orient)})`;
+  return h;
+}
+function infoHtml(r) {
+  const row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+  let h = `<h2>${L(r.name)}</h2><table>`;
+  h += row(t("info.pages"), N(r.pages));
+  h += row(t("info.size"), r.sizes.map(s => sizeLabel(s) + (r.sizes.length > 1 ? ` <span class="muted">${t("info.sizemore", s)}</span>` : "")).join("<br>"));
+  h += row(t("info.enc"), r.encrypted ? (r.protected ? t("info.encpw") : t("info.encopen")) : t("info.no"));
+  h += row(t("info.bytes"), kb(r.bytes));
+  h += row(t("info.version"), r.version ? L(r.version) : t("info.unknown"));
+  h += `</table><h2 style="margin-top:16px">${t("info.docinfo")}</h2>`;
+  const meta = r.metadata.concat(r.other_metadata);
+  h += meta.length ? `<table>${meta.map(([k, v]) => row(metaLabel(k, META_AR), `<bdi>${esc(v)}</bdi>`)).join("")}</table>` : `<div class="muted">${t("common.none")}</div>`;
+  h += `<h2 style="margin-top:16px">${t("info.xmp")}</h2>`;
+  const xmp = Object.entries(r.xmp);
+  h += !r.has_xmp ? `<div class="muted">${t("common.none")}</div>`
+    : xmp.length ? `<table>${xmp.map(([k, v]) => row(metaLabel(k, XMP_AR), `<bdi>${esc(v)}</bdi>`)).join("")}</table>` : `<div>${t("info.xmpempty")}</div>`;
+  return h;
+}
 singlePicker("info", async e => {
-  $("in-res").innerHTML = "";
+  setOut("in-res", null);
   $("in-clean").disabled = !ready(e);
-  if (!ready(e)) { $("in-out").innerHTML = `<span class="muted">Choose a PDF to see its details.</span>`; return; }
+  if (!ready(e)) { setOut("in-out", () => `<span class="muted">${t("info.choose")}</span>`); return; }
   try {
     const r = await call("info", e.path, pw(e));
-    const row = (k, v) => `<tr><th>${esc(k)}</th><td dir="auto">${v}</td></tr>`;
-    let h = `<h2>${esc(r.name)}</h2><table>`;
-    h += row("Pages", r.pages.toLocaleString());
-    h += row("Page size", r.sizes.map(s => esc(s.size) + (r.sizes.length > 1 ? ` <span class="muted">× ${s.count}, first on page ${s.first}</span>` : "")).join("<br>"));
-    h += row("Encrypted", r.encrypted ? (r.protected ? "Yes, opened with your password" : "Yes, but it opens without a password (it may restrict printing or copying)") : "No");
-    h += row("File size", kb(r.bytes));
-    h += row("PDF version", esc(r.version || "unknown"));
-    h += `</table><h2 style="margin-top:16px">Document information</h2>`;
-    const meta = r.metadata.concat(r.other_metadata);
-    h += meta.length ? `<table>${meta.map(([k, v]) => row(k, esc(v))).join("")}</table>` : `<div class="muted">None.</div>`;
-    h += `<h2 style="margin-top:16px">XMP metadata</h2>`;
-    const xmp = Object.entries(r.xmp);
-    h += !r.has_xmp ? `<div class="muted">None.</div>`
-      : xmp.length ? `<table>${xmp.map(([k, v]) => row(k, esc(v))).join("")}</table>` : `<div>Present (no common fields).</div>`;
-    $("in-out").innerHTML = h;
-  } catch (err) { $("in-out").innerHTML = errHtml(err); }
+    setOut("in-out", () => infoHtml(r));
+  } catch (err) { setOut("in-out", () => errHtml(err)); }
 });
 $("in-clean").onclick = async () => {
   const e = single.info;
@@ -458,19 +760,42 @@ $("in-clean").onclick = async () => {
   if (!out) return;
   try {
     const r = await call("clean", e.path, pw(e), out.path, out.overwrite);
-    const what = (r.removed.length ? `Removed ${plural(r.removed.length, "information field")}` : "No document information to remove") +
-      (r.had_xmp ? " and the XMP metadata" : "") + (r.verified ? "; checked: the copy has none left" : "") + ":";
-    $("in-res").innerHTML = doneHtml(r, what);
-  } catch (err) { $("in-res").innerHTML = errHtml(err); }
+    setOut("in-res", () => doneHtml(r, (r.removed.length ? t("clean.removed", { n: r.removed.length }) : t("clean.nothing")) +
+      (r.had_xmp ? t("clean.xmp") : "") + (r.verified ? t("clean.verified") : "") + ":"));
+  } catch (err) { setOut("in-res", () => errHtml(err)); }
 };
+
+// -- updates (one request to GitHub, only when the button is clicked) ----
+let release = null;
+function updHtml(r) {
+  if (r.status === "newer") {
+    release = r.url;
+    return `<span class="ok">${t("upd.newer", { v: L(r.latest) })}</span><br><button class="linkbtn" data-release>${t("upd.open")}</button>`;
+  }
+  if (r.status === "current") return `<span>${t("upd.current", { v: L(r.current) })}</span>`;
+  return `<span class="warn">${t(r.reason === "offline" ? "upd.offline" : r.reason === "rate_limited" ? "upd.rate_limited" : "upd.failed")}</span>`;
+}
+$("upd").onclick = async () => {
+  $("upd").disabled = true;
+  setOut("upd-out", () => busy("upd.checking"));
+  try { const r = await call("check_update"); setOut("upd-out", () => updHtml(r)); }
+  catch (err) { setOut("upd-out", () => `<span class="warn">${t("upd.failed")}</span>`); }
+  finally { $("upd").disabled = false; }
+};
+document.addEventListener("click", async ev => {
+  if (!ev.target.closest("[data-release]") || !release) return;
+  try { await call("open_release", release); } catch (err) { setOut("upd-out", () => `<span class="bad">${errText(err)}</span>`); }
+});
 
 // -- start ---------------------------------------------------------------
 async function start() {
   document.body.classList.toggle("browser", !inWindow());
+  ["merge", "split", "rotate", "info"].forEach(render);
+  const saved = recall("lang");
+  applyLang(saved === "ar" || saved === "en" ? saved : ((navigator.language || "").toLowerCase().startsWith("ar") ? "ar" : "en"));
   try {
     const v = await call("versions"); $("ver").textContent = `leafpress ${v.leafpress} · pypdf ${v.pypdf}`;
-  } catch (e) { document.querySelector("main").insertAdjacentHTML("afterbegin", `<div class="err">Could not start: ${esc(e.message)}</div>`); return; }
-  ["merge", "split", "rotate", "info"].forEach(render);
+  } catch (e) { document.querySelector("main").insertAdjacentHTML("afterbegin", `<div class="err">${t("common.startfail")} ${errText(e)}</div>`); return; }
   const tab = recall("tab"); if (tab && $(tab)) show(tab);
 }
 if (TOKEN && !TOKEN.startsWith("__")) start();
